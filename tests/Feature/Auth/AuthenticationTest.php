@@ -12,33 +12,17 @@ class AuthenticationTest extends TestCase
 
     public function test_login_screen_can_be_rendered(): void
     {
-        $response = $this->get('/login');
+        $response = $this->get('/masuk');
 
         $response->assertStatus(200);
+        $response->assertSee('Masuk / Daftar dengan Google');
     }
 
-    public function test_users_can_authenticate_using_the_login_screen(): void
+    public function test_users_cannot_authenticate_with_invalid_google_state(): void
     {
-        $user = User::factory()->create();
+        $response = $this->get('/auth/google/callback');
 
-        $response = $this->post('/login', [
-            'email' => $user->email,
-            'password' => 'password',
-        ]);
-
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
-    }
-
-    public function test_users_can_not_authenticate_with_invalid_password(): void
-    {
-        $user = User::factory()->create();
-
-        $this->post('/login', [
-            'email' => $user->email,
-            'password' => 'wrong-password',
-        ]);
-
+        $response->assertStatus(302);
         $this->assertGuest();
     }
 

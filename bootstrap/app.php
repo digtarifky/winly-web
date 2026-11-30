@@ -16,6 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'role.penyelenggara' => \App\Http\Middleware\EnsureIsPenyelenggara::class,
             'role.admin' => \App\Http\Middleware\EnsureIsAdmin::class,
         ]);
+
+        $middleware->replace(
+            \Illuminate\Auth\Middleware\Authenticate::class,
+            \App\Http\Middleware\Authenticate::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

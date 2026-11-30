@@ -26,12 +26,11 @@ Route::get('/competitions', [PublicController::class, 'competitions'])->name('co
 // AREA GUEST (Hanya untuk yang BELUM login)
 // ==========================================
 Route::middleware('guest')->group(function () {
-    // Rute Masuk / Daftar (satu halaman gabungan)
+    // Rute Masuk / Daftar (satu halaman gabungan - hanya Google)
     Route::get('/masuk', [AuthController::class, 'showAuthForm'])->name('auth');
-    Route::post('/masuk', [AuthController::class, 'auth'])->name('auth.submit');
 
-    // Rute Login dengan Google
-    Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('google.login');
+    // Rute Login dengan Google (dibatasi 5x per menit)
+    Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('google.login')->middleware('throttle:login');
     Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('google.callback');
 
     // Rute pemilihan role setelah signup Google (user baru)
