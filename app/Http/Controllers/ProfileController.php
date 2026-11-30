@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 use App\Models\User;
 
 class ProfileController extends Controller
@@ -66,15 +65,33 @@ class ProfileController extends Controller
 
             // Proses Upload KTP
             if ($request->hasFile('dokumen_ktp')) {
-                if ($user->dokumen_ktp) Storage::disk('public')->delete($user->dokumen_ktp);
-                $user->dokumen_ktp = $request->file('dokumen_ktp')->store('verifikasi/ktp', 'public');
+                $dir = public_path('uploads/verifikasi/ktp');
+                if (!file_exists($dir)) {
+                    mkdir($dir, 0777, true);
+                }
+                if ($user->dokumen_ktp && file_exists(public_path($user->dokumen_ktp))) {
+                    unlink(public_path($user->dokumen_ktp));
+                }
+                $file = $request->file('dokumen_ktp');
+                $filename = time() . '_' . $file->getClientOriginalName();
+                $file->move($dir, $filename);
+                $user->dokumen_ktp = 'uploads/verifikasi/ktp/' . $filename;
                 $hasNewUpload = true;
             }
 
             // Proses Upload Surat Organisasi/Legalitas
             if ($request->hasFile('dokumen_legalitas')) {
-                if ($user->dokumen_legalitas) Storage::disk('public')->delete($user->dokumen_legalitas);
-                $user->dokumen_legalitas = $request->file('dokumen_legalitas')->store('verifikasi/legalitas', 'public');
+                $dir = public_path('uploads/verifikasi/legalitas');
+                if (!file_exists($dir)) {
+                    mkdir($dir, 0777, true);
+                }
+                if ($user->dokumen_legalitas && file_exists(public_path($user->dokumen_legalitas))) {
+                    unlink(public_path($user->dokumen_legalitas));
+                }
+                $file = $request->file('dokumen_legalitas');
+                $filename = time() . '_' . $file->getClientOriginalName();
+                $file->move($dir, $filename);
+                $user->dokumen_legalitas = 'uploads/verifikasi/legalitas/' . $filename;
                 $hasNewUpload = true;
             }
 

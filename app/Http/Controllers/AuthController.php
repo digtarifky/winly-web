@@ -62,6 +62,9 @@ class AuthController extends Controller
         if ($user->role === 'admin') {
             return redirect()->route('admin.dashboard');
         } elseif ($user->role === 'penyelenggara') {
+            if (!$user->isVerified()) {
+                return redirect()->route('profile.index')->with('warning', 'Lengkapi profil dan unggah dokumen verifikasi sebelum mengelola lomba.');
+            }
             return redirect()->route('penyelenggara.dashboard');
         }
 
@@ -121,7 +124,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         if ($user->role === 'penyelenggara') {
-            return redirect()->route('penyelenggara.dashboard')->with('success', 'Selamat datang!');
+            return redirect()->route('profile.index')->with('success', 'Lengkapi profil dan unggah dokumen verifikasi untuk diaktifkan.');
         }
 
         return redirect()->route('dashboard')->with('success', 'Selamat datang!');

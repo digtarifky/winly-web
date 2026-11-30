@@ -11,7 +11,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
 
@@ -131,7 +130,14 @@ class OrganizerController extends Controller
 
             $posterPath = null;
             if ($request->hasFile('poster')) {
-                $posterPath = $request->file('poster')->store('posters', 'public');
+                $dir = public_path('uploads/posters');
+                if (!file_exists($dir)) {
+                    mkdir($dir, 0777, true);
+                }
+                $file = $request->file('poster');
+                $filename = time() . '_' . $file->getClientOriginalName();
+                $file->move($dir, $filename);
+                $posterPath = 'uploads/posters/' . $filename;
             }
 
             $status = 'draf';
@@ -280,8 +286,8 @@ class OrganizerController extends Controller
     {
         $lomba = Competition::where('user_id', Auth::id())->findOrFail($id);
 
-        if ($lomba->poster) {
-            Storage::disk('public')->delete($lomba->poster);
+        if ($lomba->poster && file_exists(public_path($lomba->poster))) {
+            unlink(public_path($lomba->poster));
         }
         
         $lomba->fields()->delete();

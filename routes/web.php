@@ -44,6 +44,10 @@ Route::middleware('guest')->group(function () {
     })->name('google.role.select');
 
     Route::post('/auth/google/role', [AuthController::class, 'googleSelectRole'])->name('google.role.submit');
+
+    // Alias route lama agar tetap kompatibel
+    Route::redirect('/login', '/masuk')->name('login');
+    Route::redirect('/register', '/masuk')->name('register');
 });
 
 
@@ -54,7 +58,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware('auth')->group(function () {
 
-    // Dashboard Peserta (Halaman SETELAH LOGIN)
+    // Dashboard Peserta
     Route::get('/home', function () {
         $hariIni = \Carbon\Carbon::now()->startOfDay();
         $batasH7 = $hariIni->copy()->addDays(7)->endOfDay();
@@ -93,18 +97,18 @@ Route::middleware('auth')->group(function () {
         // Kirim semua variabel ke view
         return view('home', compact('latestCompetitions', 'upcomingDeadlines', 'registrations'));
         
-    })->name('dashboard');
+    })->name('dashboard')->middleware('role.peserta');
 
-    // Profil, Bookmark, & Pesanan
+    // Profil (Peserta dan Penyelenggara)
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::get('/pesanan', [ProfileController::class, 'pesanan'])->name('pesanan');
-    Route::post('/lomba/{id}/bookmark', [ProfileController::class, 'toggleBookmark'])->name('bookmark.toggle');
+    Route::get('/pesanan', [ProfileController::class, 'pesanan'])->name('pesanan')->middleware('role.peserta');
+    Route::post('/lomba/{id}/bookmark', [ProfileController::class, 'toggleBookmark'])->name('bookmark.toggle')->middleware('role.peserta');
     
-    // Pendaftaran & Pembayaran
-    Route::post('/registrations/store', [RegistrationController::class, 'store'])->name('registrations.store');
-    Route::get('/peserta/pembayaran/{id}', [RegistrationController::class, 'payment'])->name('peserta.payment');
-    Route::post('/peserta/pembayaran/{id}/konfirmasi', [RegistrationController::class, 'confirmPayment'])->name('peserta.payment.confirm');
+    // Pendaftaran & Pembayaran (Peserta)
+    Route::post('/registrations/store', [RegistrationController::class, 'store'])->name('registrations.store')->middleware('role.peserta');
+    Route::get('/peserta/pembayaran/{id}', [RegistrationController::class, 'payment'])->name('peserta.payment')->middleware('role.peserta');
+    Route::post('/peserta/pembayaran/{id}/konfirmasi', [RegistrationController::class, 'confirmPayment'])->name('peserta.payment.confirm')->middleware('role.peserta');
 
 });
 
@@ -113,7 +117,7 @@ Route::middleware('auth')->group(function () {
 // AREA PENYELENGGARA (Panitia)
 // ==========================================
 // Semua di dalam sini otomatis diawali url /penyelenggara/ dan nama rute penyelenggara.
-Route::prefix('penyelenggara')->name('penyelenggara.')->middleware('auth')->group(function () {
+Route::prefix('penyelenggara')->name('penyelenggara.')->middleware(['auth', 'role.penyelenggara'])->group(function () {
     
     Route::get('/dashboard', [OrganizerController::class, 'index'])->name('dashboard');
     Route::get('/manajemen', [OrganizerController::class, 'manajemen'])->name('manajemen');
@@ -140,7 +144,7 @@ Route::prefix('penyelenggara')->name('penyelenggara.')->middleware('auth')->grou
     Route::post('/pendaftaran/{id}/verifikasi', [OrganizerController::class, 'verify'])->name('pendaftaran.verify');
 });
 
-Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'role.admin'])->group(function () {
     
     // Dashboard Admin
     Route::get('/dashboard', [AdminController::class, 'index'])->name('dashboard');
