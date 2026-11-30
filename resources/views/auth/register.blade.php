@@ -50,26 +50,55 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap / Instansi</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap *</label>
                     <input type="text" name="name" value="{{ old('name') }}" required 
-                        class="w-full text-sm border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
+                        class="w-full text-sm border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                        placeholder="Contoh: Hafizhakmal Rabbani">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Alamat Email</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Email *</label>
                     <input type="email" name="email" value="{{ old('email') }}" required 
-                        class="w-full text-sm border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
+                        class="w-full text-sm border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                        placeholder="nama@email.com">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp *</label>
+                    <input type="tel" name="no_wa" value="{{ old('no_wa') }}" required 
+                        class="w-full text-sm border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                        placeholder="08123456789">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Asal Sekolah / Instansi *</label>
+                    <input type="text" name="asal_instansi" value="{{ old('asal_instansi') }}" required 
+                        class="w-full text-sm border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                        placeholder="Cth: SMAN 1 Surabaya">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Tingkat Pendidikan *</label>
+                    <select name="tingkat_pendidikan" required 
+                        class="w-full text-sm border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
+                        <option value="">Pilih Tingkat</option>
+                        <option value="SD">SD</option>
+                        <option value="SMP">SMP</option>
+                        <option value="SMA">SMA</option>
+                        <option value="Mahasiswa">Mahasiswa</option>
+                        <option value="Umum">Umum</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
                     <input type="password" name="password" required 
                         class="w-full text-sm border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                         placeholder="Minimal 8 karakter">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Konfirmasi Password</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Konfirmasi Password *</label>
                     <input type="password" name="password_confirmation" required 
                         class="w-full text-sm border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
                 </div>

@@ -58,7 +58,7 @@
                         }
                     } else {
                         $teks_tombol = 'Daftar Lomba Sekarang';
-                        $url_tujuan = route('login');
+                        $url_tujuan = route('auth');
                     }
                 @endphp
 

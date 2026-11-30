@@ -26,13 +26,24 @@ Route::get('/competitions', [PublicController::class, 'competitions'])->name('co
 // AREA GUEST (Hanya untuk yang BELUM login)
 // ==========================================
 Route::middleware('guest')->group(function () {
-    // Rute Register
-    Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
-    
-    // Rute Login
-    Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+    // Rute Masuk / Daftar (satu halaman gabungan)
+    Route::get('/masuk', [AuthController::class, 'showAuthForm'])->name('auth');
+    Route::post('/masuk', [AuthController::class, 'auth'])->name('auth.submit');
+
+    // Rute Login dengan Google
+    Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('google.login');
+    Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('google.callback');
+
+    // Rute pemilihan role setelah signup Google (user baru)
+    Route::get('/auth/google/role', function () {
+        $googleData = session('google_user_data');
+        if (!$googleData) {
+            return redirect()->route('auth');
+        }
+        return view('auth.google-role', compact('googleData'));
+    })->name('google.role.select');
+
+    Route::post('/auth/google/role', [AuthController::class, 'googleSelectRole'])->name('google.role.submit');
 });
 
 

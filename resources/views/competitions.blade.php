@@ -453,7 +453,7 @@
                                                             class="bg-slate-400 text-white px-5 py-2 rounded-full text-sm font-bold flex items-center gap-2 shadow-lg cursor-not-allowed">Daftar</button>
                                                     @endif
                                                 @else
-                                                    <a href="{{ route('login') }}"
+                                                    <a href="{{ route('auth') }}"
                                                         class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-full text-sm font-bold flex items-center gap-2 shadow-lg shadow-blue-200 transition-all active:scale-95">Daftar</a>
                                                 @endauth
                                             @endif

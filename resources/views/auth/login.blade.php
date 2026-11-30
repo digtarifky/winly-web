@@ -101,6 +101,23 @@
                 </button>
             </div>
 
+            <div class="mt-6">
+                <div class="relative">
+                    <div class="absolute inset-0 flex items-center">
+                        <span class="w-full border-t border-slate-200"></span>
+                    </div>
+                    <div class="relative flex justify-center text-xs uppercase">
+                        <span class="px-2 bg-white text-slate-500">atau masuk dengan</span>
+                    </div>
+                </div>
+                <div class="mt-4 grid grid-cols-2 gap-3">
+                    <a href="{{ route('google.login') }}" class="flex items-center justify-center px-4 py-3 border border-slate-200 rounded-xl text-slate-700 font-medium text-sm hover:bg-slate-50 hover:text-blue-600 hover:border-blue-300 transition-all">
+                        <img src="https://cdnjs.cloudflare.com/ajax/libs/simple-icons/12.0.0/google/f2f2f2.svg" width="20" class="mr-2" alt="Google">
+                        Google
+                    </a>
+                </div>
+            </div>
+
             <p class="text-center text-sm text-slate-500 mt-6 font-medium">
                 Belum punya akun? 
                 <a href="{{ route('register') }}" class="text-blue-600 font-bold hover:underline">Daftar di sini</a>
