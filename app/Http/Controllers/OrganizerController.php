@@ -350,7 +350,9 @@ class OrganizerController extends Controller
             'status' => 'required|in:sukses,gagal'
         ]);
 
-        $registration = Registration::findOrFail($id);
+        $registration = Registration::whereHas('field.competition', function ($query) {
+            $query->where('user_id', Auth::id());
+        })->findOrFail($id);
 
         $registration->update([
             'status_pembayaran' => $request->status
