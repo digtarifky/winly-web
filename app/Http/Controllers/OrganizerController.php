@@ -195,7 +195,8 @@ class OrganizerController extends Controller
             return redirect()->route('penyelenggara.dashboard')->with('success', 'Lomba berhasil diterbitkan!');
         } catch (\Exception $e) {
             DB::rollback();
-            return back()->withErrors('Terjadi kesalahan sistem: ' . $e->getMessage())->withInput();
+            report($e);
+            return back()->withErrors('Terjadi kendala teknis pada sistem.')->withInput();
         }
     }
 
@@ -277,7 +278,8 @@ class OrganizerController extends Controller
             return redirect()->route('penyelenggara.dashboard')->with('success', 'Data lomba berhasil diperbarui!');
         } catch (\Exception $e) {
             DB::rollback();
-            return back()->withErrors('Terjadi kesalahan saat update data: ' . $e->getMessage())->withInput();
+            report($e);
+            return back()->withErrors('Terjadi kendala teknis pada sistem.')->withInput();
         }
     }
 

@@ -134,7 +134,8 @@ class RegistrationController extends Controller
 
         } catch (\Exception $e) {
             DB::rollback();
-            return back()->withErrors('Terjadi kesalahan saat memproses pembayaran: ' . $e->getMessage());
+            report($e);
+            return back()->withErrors('Terjadi kendala teknis pada sistem.');
         }
     }
 }

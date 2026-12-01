@@ -43,8 +43,9 @@ class PublicController extends Controller
 
             return view('home', compact('latestCompetitions', 'upcomingDeadlines'));
         } catch (\Exception $e) {
+            report($e);
             return back()->withErrors([
-                'db' => 'Gagal memuat data lomba: ' . $e->getMessage(),
+                'db' => 'Terjadi kendala teknis pada sistem.',
             ]);
         }
     }
@@ -77,8 +78,9 @@ class PublicController extends Controller
 
             return view('competitions', compact('competitions', 'upcomingDeadlines'));
         } catch (\Exception $e) {
+            report($e);
             return back()->withErrors([
-                'db' => 'Gagal memuat daftar kompetisi: ' . $e->getMessage(),
+                'db' => 'Terjadi kendala teknis pada sistem.',
             ]);
         }
     }

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class SecurityTest extends TestCase
@@ -60,5 +61,19 @@ class SecurityTest extends TestCase
 
         // Should redirect due to missing state or invalid OAuth flow
         $response->assertStatus(302);
+    }
+
+    public function test_public_database_errors_are_not_exposed_to_visitors(): void
+    {
+        Schema::drop('competitions');
+
+        $response = $this->get('/');
+
+        $response->assertRedirect('/');
+        $response->assertSessionHasErrors('db');
+        $this->assertSame(
+            'Terjadi kendala teknis pada sistem.',
+            session('errors')->getBag('default')->first('db')
+        );
     }
 }
