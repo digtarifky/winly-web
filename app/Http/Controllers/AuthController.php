@@ -4,83 +4,133 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
+use App\Models\PesertaProfile;
 use Illuminate\Support\Facades\Auth;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 
 class AuthController extends Controller
 {
-    // 1. Menampilkan Halaman Form Register
-    public function showRegisterForm()
+    // 1. Halaman utama: hanya tombol Sign in / Sign up with Google
+    public function showAuthForm()
     {
-        return view('auth.register');
+        return view('auth.auth');
     }
 
-    // 2. Memproses Data Register
-    public function register(Request $request)
+    // 2. Redirect ke Google OAuth
+    public function redirectToGoogle()
     {
-        // Validasi ketat ala Laravel
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed', // Harus ada input password_confirmation di HTML
-            'role' => 'required|in:penyelenggara,peserta',
-        ]);
+        return Socialite::driver('google')->redirect();
+    }
 
-        // Simpan ke Database (Password otomatis dienkripsi)
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => $request->role,
-        ]);
-
-        // Langsung otomatis Login setelah berhasil daftar
-        Auth::login($user);
-
-        // Arahkan ke halaman yang tepat sesuai Role mereka
-        if ($user->role === 'penyelenggara') {
-            return redirect()->route('penyelenggara.dashboard')->with('success', 'Selamat datang, Penyelenggara!');
+    // 3. Callback dari Google OAuth
+    public function handleGoogleCallback(Request $request)
+    {
+        try {
+            $googleUser = Socialite::driver('google')->user();
+        } catch (InvalidStateException $e) {
+            return redirect()->route('auth')->withErrors([
+                'google' => 'Verifikasi Google gagal. Silakan coba lagi.',
+            ]);
         }
 
-        return redirect()->route('home')->with('success', 'Pendaftaran berhasil! Silakan cari lombamu.');
-    }
+        // Cari user berdasarkan google_id (idempotent)
+        $user = User::where('google_id', $googleUser->id)->first();
 
-    // 3. Menampilkan Halaman Form Login
-    public function showLoginForm()
-    {
-        return view('auth.login');
-    }
+        if (!$user) {
+            // Cari berdasarkan email (akun lama manual)
+            $user = User::where('email', $googleUser->getEmail())->first();
 
-    // 4. Memproses Data Login
-    public function login(Request $request)
-    {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required'
-        ]);
-
-        if (Auth::attempt($credentials)) {
-            $request->session()->regenerate();
-            
-            $user = Auth::user();
-
-            if ($user->role === 'admin') {
-                return redirect()->route('admin.dashboard');
-                
-            } elseif ($user->role === 'penyelenggara') {
-                return redirect()->route('penyelenggara.dashboard');
-                
+            if ($user) {
+                $user->update(['google_id' => $googleUser->id]);
             } else {
-                return redirect()->route('dashboard');
+                // User baru - simpan data untuk pemilihan role
+                $request->session()->put('google_user_data', [
+                    'google_id' => $googleUser->id,
+                    'name' => $googleUser->getName(),
+                    'email' => $googleUser->getEmail(),
+                    'avatar' => $googleUser->getAvatar(),
+                ]);
+
+                return redirect()->route('google.role.select');
             }
         }
 
-        return back()->withErrors([
-            'email' => 'Email atau password salah.',
-        ])->onlyInput('email');
+        Auth::login($user, true);
+        $request->session()->regenerate();
+
+        if ($user->role === 'admin') {
+            return redirect()->route('admin.dashboard');
+        } elseif ($user->role === 'penyelenggara') {
+            if (!$user->isVerified()) {
+                return redirect()->route('profile.index')->with('warning', 'Lengkapi profil dan unggah dokumen verifikasi sebelum mengelola lomba.');
+            }
+            return redirect()->route('penyelenggara.dashboard');
+        }
+
+        return redirect()->route('dashboard');
     }
 
-    // 5. Proses Logout
+    // 4. Pemilihan role setelah signup Google (user baru)
+    public function googleSelectRole(Request $request)
+    {
+        $googleData = session('google_user_data');
+
+        if (!$googleData) {
+            return redirect()->route('auth');
+        }
+
+        $request->validate([
+            'role' => 'required|in:peserta,penyelenggara',
+        ]);
+
+        // Idempotent: jangan buat duplikat
+        $existingUser = User::where('google_id', $googleData['google_id'])->first();
+        if ($existingUser) {
+            session()->forget('google_user_data');
+
+            Auth::login($existingUser, true);
+            $request->session()->regenerate();
+
+            if ($existingUser->role === 'penyelenggara') {
+                return redirect()->route('penyelenggara.dashboard')->with('success', 'Selamat datang kembali!');
+            }
+
+            return redirect()->route('dashboard')->with('success', 'Selamat datang kembali!');
+        }
+
+        try {
+            $user = User::create([
+                'name' => $googleData['name'],
+                'email' => $googleData['email'],
+                'google_id' => $googleData['google_id'],
+                'role' => $request->role,
+                'password' => null,
+            ]);
+
+            if ($request->role === 'peserta') {
+                PesertaProfile::create([
+                    'user_id' => $user->id,
+                    'nama_lengkap' => $googleData['name'],
+                ]);
+            }
+        } catch (\Exception $e) {
+            return back()->withErrors(['google' => 'Gagal membuat akun.'])->withInput();
+        }
+
+        session()->forget('google_user_data');
+
+        Auth::login($user, true);
+        $request->session()->regenerate();
+
+        if ($user->role === 'penyelenggara') {
+            return redirect()->route('profile.index')->with('success', 'Lengkapi profil dan unggah dokumen verifikasi untuk diaktifkan.');
+        }
+
+        return redirect()->route('dashboard')->with('success', 'Selamat datang!');
+    }
+
+    // 5. Logout
     public function logout(Request $request)
     {
         Auth::logout();

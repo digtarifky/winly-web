@@ -58,10 +58,10 @@
 
         <div class="flex items-center space-x-2 md:space-x-4">
             @guest
-                <a href="{{ route('login') }}" class="hidden md:block px-6 py-3 text-slate-700 hover:text-blue-600 transition font-bold text-base">
+                <a href="{{ route('auth') }}" class="hidden md:block px-6 py-3 text-slate-700 hover:text-blue-600 transition font-bold text-base">
                     Masuk
                 </a>
-                <a href="{{ route('register') }}" class="flex items-center gap-2 px-6 md:px-8 py-2 md:py-3 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition font-bold text-sm md:text-base shadow-xl shadow-blue-500/30">
+                <a href="{{ route('auth') }}" class="flex items-center gap-2 px-6 md:px-8 py-2 md:py-3 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition font-bold text-sm md:text-base shadow-xl shadow-blue-500/30">
                     Daftar
                 </a>
             @endguest
@@ -114,7 +114,7 @@
 
                 @guest
                     <div class="pt-4 mt-2 border-t border-slate-100 md:hidden">
-                        <a href="{{ route('login') }}" class="block w-full text-center px-4 py-3 bg-slate-50 text-slate-700 rounded-xl font-bold text-[15px]">Masuk</a>
+                        <a href="{{ route('auth') }}" class="block w-full text-center px-4 py-3 bg-slate-50 text-slate-700 rounded-xl font-bold text-[15px]">Masuk</a>
                     </div>
                 @endguest
             </div>

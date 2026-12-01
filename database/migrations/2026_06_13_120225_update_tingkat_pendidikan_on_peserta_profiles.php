@@ -1,19 +1,22 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up()
     {
-        // Mengubah kolom ENUM menjadi VARCHAR (String biasa) agar fleksibel menerima kategori baru
-        DB::statement("ALTER TABLE peserta_profiles MODIFY tingkat_pendidikan VARCHAR(255) NULL");
+        Schema::table('peserta_profiles', function (Blueprint $table) {
+            $table->string('tingkat_pendidikan')->nullable()->change();
+        });
     }
 
     public function down()
     {
-        // Jika di-rollback, kembalikan ke aturan awal
-        DB::statement("ALTER TABLE peserta_profiles MODIFY tingkat_pendidikan ENUM('SD', 'SMP', 'SMA', 'Mahasiswa', 'Umum') NULL");
+        Schema::table('peserta_profiles', function (Blueprint $table) {
+            $table->enum('tingkat_pendidikan', ['SD', 'SMP', 'SMA', 'Mahasiswa', 'Umum'])->nullable()->change();
+        });
     }
 };

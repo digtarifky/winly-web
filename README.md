@@ -1,58 +1,142 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Winly Web
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Platform pendaftaran lomba berbasis Laravel 13 dengan autentikasi Google (Socialite), pembayaran, dan verifikasi penyelenggara.
 
-## About Laravel
+## Struktur Peran
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Peserta**: mendaftar lomba, pembayaran, bookmark, profil
+- **Penyelenggara**: membuat dan mengelola lomba, verifikasi pendaftaran, export data peserta
+- **Admin**: verifikasi akun penyelenggara, laporan keuangan
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Persyaratan Sistem
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.3+
+- Composer
+- PostgreSQL (Neon DB disarankan)
+- Node.js dan npm (untuk aset frontend, opsional)
 
-## Learning Laravel
+## Instalasi
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### 1. Clone repositori
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/digtarifky/winly-web.git
+cd winly-web
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### 2. Install dependensi PHP
 
-## Contributing
+```bash
+composer install
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### 3. Salin file konfigurasi
 
-## Code of Conduct
+```bash
+cp .env.example .env
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 4. Konfigurasi database PostgreSQL Neon
 
-## Security Vulnerabilities
+Edit file `.env` dan sesuaikan dengan kredensial Neon Anda:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```
+DB_CONNECTION=pgsql
+DB_HOST=ep-weathered-thunder-bizf3eeo-pooler.c-5.ap-southeast-1.aws.neon.tech
+DB_PORT=5432
+DB_DATABASE=neondb
+DB_USERNAME=neondb_owner
+DB_PASSWORD=password_anda
+DB_SSLMODE=require
+```
 
-## License
+### 5. Generate application key
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php artisan key:generate
+```
+
+### 6. Jalankan migrasi database
+
+```bash
+php artisan migrate
+```
+
+### 7. Jalankan seeder data dummy
+
+```bash
+php artisan db:seed --class=DatabaseSeeder
+```
+
+Seeder membuat:
+- User admin (`superadmin@winly.com`, password: `password`)
+- User penyelenggara (`admin@winly.com`, password: `password`)
+- User peserta (`peserta@winly.com`, password: `password`)
+- 2 lomba contoh: PSN 2026 dan SHSO 2026 dengan bidang pendaftaran
+
+### 8. Konfigurasi Google OAuth
+
+Buat OAuth 2.0 Client ID di Google Cloud Console:
+
+1. Buka Google Cloud Console
+2. Buat project atau pilih project existing
+3. Aktifkan Google People API
+4. Buat OAuth 2.0 Client ID tipe Web application
+5. Tambahkan Authorized redirect URI: `http://127.0.0.1:8000/auth/google/callback`
+6. Salin Client ID dan Client Secret
+
+Edit file `.env`:
+
+```
+GOOGLE_CLIENT_ID=client_id_anda
+GOOGLE_CLIENT_SECRET=client_secret_anda
+GOOGLE_CALLBACK_URL=http://127.0.0.1:8000/auth/google/callback
+```
+
+### 8. Jalankan server development
+
+```bash
+php artisan serve
+```
+
+Buka `http://127.0.0.1:8000`
+
+## Alur Autentikasi
+
+1. Pengguna mengklik tombol "Masuk / Daftar dengan Google"
+2. Diarahkan ke Google OAuth
+3. Jika pengguna sudah terdaftar, login langsung sesuai role
+4. Jika pengguna baru, diminta memilih role (Peserta atau Penyelenggara)
+5. Penyelenggara baru diarahkan ke halaman profil untuk lengkapi data dan unggah dokumen verifikasi
+
+## Verifikasi Penyelenggara
+
+Penyelenggara yang baru daftar melalui Google memiliki status `BELUM TERVERIFIKASI`. Mereka harus:
+
+1. Lengkapi profil (nama penanggung jawab, WhatsApp, instansi, kategori)
+2. Unggah dokumen KTP/KTM
+3. Unggah dokumen legalitas organisasi
+
+Admin memverifikasi akun melalui halaman admin. Setelah disetujui, status berubah menjadi `TERVERIFIKASI` dan penyelenggara dapat membuat serta mengelola lomba.
+
+## Fitur Utama
+
+- Login / Daftar dengan akun Google
+- Pembatasan frekuensi login (rate limiting 5x per menit)
+- Cookie sesi aman (HttpOnly, SameSite, enkripsi, masa aktif 60 menit)
+- Role-based access control (Peserta, Penyelenggara, Admin)
+- Manajemen lomba untuk penyelenggara
+- Pendaftaran dan pembayaran peserta
+- Verifikasi dokumen penyelenggara oleh admin
+- Export data peserta ke Excel (opsional)
+
+## Catatan Penting
+
+- File upload (dokumen verifikasi, poster lomba) disimpan di `public/uploads/`
+- Pastikan `APP_KEY` sudah di-generate sebelum menjalankan aplikasi
+- Untuk production, ubah `APP_DEBUG=false` di file `.env`
+- Google OAuth hanya berfungsi pada domain yang terdaftar di Google Cloud Console
+
+## Lisensi
+
+MIT License
