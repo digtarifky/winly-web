@@ -1,0 +1,15 @@
+.env
+.env.*
+.git
+.gitignore
+node_modules
+vendor
+tests
+.phpunit.cache
+.phpunit.result.cache
+public/hot
+public/uploads/verifikasi
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
