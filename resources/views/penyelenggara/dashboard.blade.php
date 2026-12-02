@@ -173,7 +173,7 @@
                                             <p class="text-xs text-blue-600 font-medium">{{ $reg->user->profile->no_wa ?? '-' }}</p>
                                         </td>
                                         <td class="px-4 py-5 text-slate-600 font-medium">
-                                            {{ $reg->user->profile->instansi ?? '-' }}
+                                            {{ $reg->user->profile->asal_instansi ?? '-' }}
                                         </td>
                                         <td class="px-4 py-5 max-w-[200px]">
                                             <p class="text-[11px] font-black text-slate-900 mb-1.5 line-clamp-2 leading-tight" title="{{ $reg->field->competition->judul_lomba ?? '-' }}">
@@ -213,12 +213,24 @@
                                                                 </button>
                                                             </div>
                                                             <div class="p-6 overflow-y-auto flex-1">
+                                                                @php
+                                                                    $hasMediaRoute = \Illuminate\Support\Facades\Route::has('media.show');
+                                                                    $followUrl = (!empty($reg->bukti_follow_media_id) && $hasMediaRoute)
+                                                                        ? route('media.show', $reg->bukti_follow_media_id)
+                                                                        : ($reg->bukti_follow ? asset('storage/' . $reg->bukti_follow) : null);
+                                                                    $shareUrl = (!empty($reg->bukti_share_media_id) && $hasMediaRoute)
+                                                                        ? route('media.show', $reg->bukti_share_media_id)
+                                                                        : ($reg->bukti_share ? asset('storage/' . $reg->bukti_share) : null);
+                                                                    $komentarUrl = (!empty($reg->bukti_komentar_media_id) && $hasMediaRoute)
+                                                                        ? route('media.show', $reg->bukti_komentar_media_id)
+                                                                        : ($reg->bukti_komentar ? asset('storage/' . $reg->bukti_komentar) : null);
+                                                                @endphp
                                                                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                                                                     <div>
                                                                         <p class="text-xs font-bold text-slate-500 uppercase mb-2">Bukti Follow</p>
-                                                                        @if ($reg->bukti_follow)
-                                                                            <a href="{{ asset('storage/' . $reg->bukti_follow) }}" target="_blank">
-                                                                                <img src="{{ asset('storage/' . $reg->bukti_follow) }}" class="w-full h-48 object-cover rounded-xl border border-slate-200 hover:opacity-80 transition">
+                                                                        @if ($followUrl)
+                                                                            <a href="{{ $followUrl }}" target="_blank">
+                                                                                <img src="{{ $followUrl }}" loading="lazy" class="w-full h-48 object-cover rounded-xl border border-slate-200 hover:opacity-80 transition">
                                                                             </a>
                                                                         @else
                                                                             <div class="w-full h-48 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 text-sm font-medium border border-slate-200">Tidak ada foto</div>
@@ -226,19 +238,19 @@
                                                                     </div>
                                                                     <div>
                                                                         <p class="text-xs font-bold text-slate-500 uppercase mb-2">Bukti Share</p>
-                                                                        @if ($reg->bukti_share)
-                                                                            <a href="{{ asset('storage/' . $reg->bukti_share) }}" target="_blank">
-                                                                                <img src="{{ asset('storage/' . $reg->bukti_share) }}" class="w-full h-48 object-cover rounded-xl border border-slate-200 hover:opacity-80 transition">
-                                                                        </a>
+                                                                        @if ($shareUrl)
+                                                                            <a href="{{ $shareUrl }}" target="_blank">
+                                                                                <img src="{{ $shareUrl }}" loading="lazy" class="w-full h-48 object-cover rounded-xl border border-slate-200 hover:opacity-80 transition">
+                                                                            </a>
                                                                         @else
                                                                             <div class="w-full h-48 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 text-sm font-medium border border-slate-200">Tidak ada foto</div>
                                                                         @endif
                                                                     </div>
                                                                     <div>
                                                                         <p class="text-xs font-bold text-slate-500 uppercase mb-2">Bukti Komentar</p>
-                                                                        @if ($reg->bukti_komentar)
-                                                                            <a href="{{ asset('storage/' . $reg->bukti_komentar) }}" target="_blank">
-                                                                                <img src="{{ asset('storage/' . $reg->bukti_komentar) }}" class="w-full h-48 object-cover rounded-xl border border-slate-200 hover:opacity-80 transition">
+                                                                        @if ($komentarUrl)
+                                                                            <a href="{{ $komentarUrl }}" target="_blank">
+                                                                                <img src="{{ $komentarUrl }}" loading="lazy" class="w-full h-48 object-cover rounded-xl border border-slate-200 hover:opacity-80 transition">
                                                                             </a>
                                                                         @else
                                                                             <div class="w-full h-48 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 text-sm font-medium border border-slate-200">Tidak ada foto</div>

@@ -6,11 +6,15 @@ use App\Exports\PesertaExport;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Models\Competition;
 use App\Models\CompetitionField;
+use App\Models\PaymentTransaction;
 use App\Models\Registration;
 use App\Models\User;
+use App\Services\XenditPaymentService;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
 
@@ -18,68 +22,182 @@ class OrganizerController extends Controller
 {
     // Fungsi untuk Download Excel
     public function exportExcel()
+{
+    $user = Auth::user();
+    $namaFile = 'data-peserta-' . now()->format('Y-m-d') . '.csv';
+
+    // Ambil data peserta sesuai lomba milik $user->id
+    $registrations = Registration::with(['user', 'field.competition'])
+        ->whereHas('field.competition', fn ($q) => $q->where('user_id', $user->id))
+        ->get();
+
+    return response()->streamDownload(function () use ($registrations) {
+        $handle = fopen('php://output', 'w');
+        // Tambahkan UTF-8 BOM agar Microsoft Excel langsung membaca kolom & karakter dengan rapi
+        fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+
+        fputcsv($handle, ['No', 'Nama Peserta', 'Email', 'Lomba', 'Status Pembayaran']);
+
+        foreach ($registrations as $index => $reg) {
+            fputcsv($handle, [
+                $index + 1,
+                $reg->user->name ?? '-',
+                $reg->user->email ?? '-',
+                $reg->field->competition->title ?? '-',
+                $reg->status_pembayaran ?? '-',
+            ]);
+        }
+
+        fclose($handle);
+    }, $namaFile, [
+        'Content-Type' => 'text/csv; charset=UTF-8',
+    ]);
+}
+
+    // 1. Menampilkan Dashboard Penyelenggara (Dioptimasi: 1 kueri agregasi PostgreSQL + lazy short-circuit)
+    public function index(Request $request)
     {
         $user = Auth::user();
-        $namaFile = 'Data_Peserta_Valid_Winly_' . date('Ymd') . '.xlsx';
+        $perPage = 10;
 
-        return Excel::download(new PesertaExport($user->id), $namaFile);
-    }
+        // 1. Satu kueri agregasi PostgreSQL (COUNT(*) FILTER) untuk semua metrik dashboard
+        $stats = DB::table('registrations')
+            ->join('competition_fields', 'registrations.competition_field_id', '=', 'competition_fields.id')
+            ->join('competitions', 'competition_fields.competition_id', '=', 'competitions.id')
+            ->where('competitions.user_id', $user->id)
+            ->selectRaw("
+                COUNT(*) AS total_pendaftar,
+                COUNT(*) FILTER (WHERE registrations.status_pembayaran = 'sukses') AS peserta_valid,
+                COUNT(*) FILTER (WHERE registrations.status_pembayaran IN ('menunggu', 'menunggu_verifikasi')) AS peserta_pending
+            ")
+            ->first();
 
-    // 1. Menampilkan Dashboard Penyelenggara
-    public function index()
-    {
-        $user = Auth::user();
+        $totalPendaftar = (int) ($stats->total_pendaftar ?? 0);
+        $pesertaValid = (int) ($stats->peserta_valid ?? 0);
+        $pesertaPending = (int) ($stats->peserta_pending ?? 0);
 
-        // 1. Ambil data lomba milik panitia ini
-        $competitions = Competition::where('user_id', $user->id)->latest()->get();
-        $competitionIds = $competitions->pluck('id')->toArray();
+        $validPage = max(1, (int) $request->query('valid_page', 1));
+        $pendingPage = max(1, (int) $request->query('pending_page', 1));
 
-        // 2. Hitung Data untuk 3 Kotak Statistik (Langsung Query DB agar lebih ringan)
-        $totalPendaftar = Registration::whereHas('field', function ($query) use ($competitionIds) {
-            $query->whereIn('competition_id', $competitionIds);
-        })->count();
+        // 2. Hanya jalankan kueri data jika count > 0, dan gunakan total dari kueri agregasi (hilangkan duplicate COUNT paginate)
+        if ($pesertaValid > 0) {
+            $validItems = Registration::query()
+                ->select([
+                    'registrations.id',
+                    'registrations.user_id',
+                    'registrations.competition_field_id',
+                    'registrations.jalur_pendaftaran',
+                    'registrations.status_pembayaran',
+                    'registrations.created_at',
+                ])
+                ->join('competition_fields', 'registrations.competition_field_id', '=', 'competition_fields.id')
+                ->join('competitions', 'competition_fields.competition_id', '=', 'competitions.id')
+                ->where('competitions.user_id', $user->id)
+                ->where('registrations.status_pembayaran', 'sukses')
+                ->with([
+                    'user:id',
+                    'user.profile:id,user_id,nama_lengkap,no_wa,asal_instansi',
+                    'field:id,competition_id,nama_bidang',
+                    'field.competition:id,judul_lomba',
+                ])
+                ->orderByDesc('registrations.created_at')
+                ->forPage($validPage, $perPage)
+                ->get();
+        } else {
+            $validItems = collect();
+        }
 
-        $pesertaValid = Registration::whereHas('field', function ($query) use ($competitionIds) {
-            $query->whereIn('competition_id', $competitionIds);
-        })->where('status_pembayaran', 'sukses')->count();
+        $validRegistrations = new LengthAwarePaginator(
+            $validItems,
+            $pesertaValid,
+            $perPage,
+            $validPage,
+            [
+                'path' => $request->url(),
+                'pageName' => 'valid_page',
+            ]
+        );
 
-        $pesertaPending = Registration::whereHas('field', function ($query) use ($competitionIds) {
-            $query->whereIn('competition_id', $competitionIds);
-        })->whereIn('status_pembayaran', ['menunggu', 'menunggu_verifikasi'])->count();
+        if ($pesertaPending > 0) {
+            $pendingItems = Registration::query()
+                ->select([
+                    'registrations.id',
+                    'registrations.user_id',
+                    'registrations.competition_field_id',
+                    'registrations.jalur_pendaftaran',
+                    'registrations.status_pembayaran',
+                    'registrations.bukti_follow',
+                    'registrations.bukti_share',
+                    'registrations.bukti_komentar',
+                    'registrations.bukti_follow_media_id',
+                    'registrations.bukti_share_media_id',
+                    'registrations.bukti_komentar_media_id',
+                    'registrations.created_at',
+                ])
+                ->join('competition_fields', 'registrations.competition_field_id', '=', 'competition_fields.id')
+                ->join('competitions', 'competition_fields.competition_id', '=', 'competitions.id')
+                ->where('competitions.user_id', $user->id)
+                ->whereIn('registrations.status_pembayaran', ['menunggu', 'menunggu_verifikasi'])
+                ->with([
+                    'user:id',
+                    'user.profile:id,user_id,nama_lengkap,no_wa,asal_instansi',
+                    'field:id,competition_id,nama_bidang',
+                    'field.competition:id,judul_lomba',
+                ])
+                ->orderByDesc('registrations.created_at')
+                ->forPage($pendingPage, $perPage)
+                ->get();
+        } else {
+            $pendingItems = collect();
+        }
 
-        // 3. PISAHKAN DATA UNTUK DITAMPILKAN DI TABEL DENGAN PAGINATION (MAX 7)
-        $validRegistrations = Registration::with(['user.profile', 'field.competition'])
-            ->whereHas('field', function ($query) use ($competitionIds) {
-                $query->whereIn('competition_id', $competitionIds);
-            })
-            ->where('status_pembayaran', 'sukses')
-            ->latest()
-            ->paginate(10, ['*'], 'valid_page');
-
-        $pendingRegistrations = Registration::with(['user.profile', 'field.competition'])
-            ->whereHas('field', function ($query) use ($competitionIds) {
-                $query->whereIn('competition_id', $competitionIds);
-            })
-            ->whereIn('status_pembayaran', ['menunggu', 'menunggu_verifikasi'])
-            ->latest()
-            ->paginate(10, ['*'], 'pending_page');
+        $pendingRegistrations = new LengthAwarePaginator(
+            $pendingItems,
+            $pesertaPending,
+            $perPage,
+            $pendingPage,
+            [
+                'path' => $request->url(),
+                'pageName' => 'pending_page',
+            ]
+        );
 
         return view('penyelenggara.dashboard', compact(
             'user',
-            'competitions',
             'totalPendaftar',
             'pesertaValid',
             'pesertaPending',
-            'pendingRegistrations', 
-            'validRegistrations'    
+            'pendingRegistrations',
+            'validRegistrations'
         ));
     }
 
-    // 2. Fungsi Form Buat Lomba
+    // 2. Fungsi Manajemen Lomba (Dioptimasi: 1 kueri SQL, bebas N+1 count & fields)
     public function manajemen()
     {
         $user = Auth::user();
-        $competitions = Competition::where('user_id', $user->id)->latest()->get();
+
+        $competitions = Competition::query()
+            ->select([
+                'id',
+                'user_id',
+                'judul_lomba',
+                'poster',
+                'poster_media_id',
+                'tanggal_pelaksanaan',
+                'tgl_buka_pendaftaran',
+                'tgl_tutup_pendaftaran',
+                'kuota_peserta',
+                'is_pendaftaran_tutup',
+                'status',
+                'created_at',
+            ])
+            ->where('user_id', $user->id)
+            ->withCount('registrations')
+            ->withMin('fields', 'harga')
+            ->withMax('fields', 'harga')
+            ->latest()
+            ->get();
 
         return view('penyelenggara.manajemen', compact('user', 'competitions'));
     }
@@ -297,52 +415,143 @@ class OrganizerController extends Controller
         return redirect()->route('penyelenggara.dashboard')->with('success', 'Lomba dan semua bidangnya berhasil dihapus bersih!');
     }
 
-    // 7. Menampilkan Halaman Pembayaran QRIS
-    public function payment($id)
+    // 7. Menampilkan Halaman Pembayaran Publikasi Lomba (Xendit)
+    public function payment(Request $request, $id)
     {
-        $lomba = Competition::where('user_id', Auth::id())->findOrFail($id);
-        $tingkat = strtolower($lomba->tingkat_lomba);
+        $lomba = Competition::findOrFail($id);
 
-        $harga = 0;
-        if ($tingkat == 'kota' || $tingkat == 'umum') $harga = 25000;
-        if ($tingkat == 'provinsi') $harga = 50000;
-        if ($tingkat == 'nasional') $harga = 100000;
-        if ($tingkat == 'internasional') $harga = 250000;
+        if ((int) $lomba->user_id !== (int) Auth::id()) {
+            Log::warning('IDOR attempt detected on organizer payment page', [
+                'user_id' => Auth::id(),
+                'competition_id' => $lomba->id,
+                'owner_id' => $lomba->user_id,
+                'ip' => $request->ip(),
+            ]);
 
-        return view('penyelenggara.payment', compact('lomba', 'harga'));
+            abort(403, 'Akses ditolak.');
+        }
+
+        $harga = XenditPaymentService::getCompetitionPublishAmount($lomba->tingkat_lomba);
+
+        $latestTransaction = PaymentTransaction::where('payment_type', PaymentTransaction::TYPE_COMPETITION_PUBLISH)
+            ->where('reference_id', $lomba->id)
+            ->where('user_id', Auth::id())
+            ->latest()
+            ->first();
+
+        return view('penyelenggara.payment', compact('lomba', 'harga', 'latestTransaction'));
     }
 
-    // 8. Konfirmasi Pembayaran Selesai
-    public function confirmPayment($id)
+    // 8. Membuat / Membuka Invoice Pembayaran Xendit untuk Publikasi Lomba (Anti Price-Tampering & Anti IDOR)
+    public function pay(Request $request, $id, XenditPaymentService $xenditService)
     {
-        $lomba = Competition::where('user_id', Auth::id())->findOrFail($id);
+        $lomba = Competition::findOrFail($id);
 
-        $tingkat = strtolower($lomba->tingkat_lomba);
-        $harga = 0;
+        if ((int) $lomba->user_id !== (int) Auth::id()) {
+            Log::warning('IDOR attempt detected on organizer invoice creation', [
+                'user_id' => Auth::id(),
+                'competition_id' => $lomba->id,
+                'owner_id' => $lomba->user_id,
+                'ip' => $request->ip(),
+            ]);
 
-        if (in_array($tingkat, ['kota', 'umum'])) $harga = 25000;
-        if ($tingkat == 'provinsi') $harga = 50000;
-        if ($tingkat == 'nasional') $harga = 100000;
-        if ($tingkat == 'internasional') $harga = 250000;
+            abort(403, 'Akses ditolak.');
+        }
 
-        $kodeTransaksi = 'PUB-WINLY-' . strtoupper(Str::random(6));
+        if ($lomba->status === 'aktif') {
+            return redirect()->route('penyelenggara.dashboard')->with('success', 'Lomba ini sudah berstatus AKTIF.');
+        }
 
-        DB::table('transactions')->insert([
-            'user_id' => Auth::id(),
-            'competition_id' => $lomba->id,
-            'kode_transaksi' => $kodeTransaksi,
-            'tipe_transaksi' => 'publikasi_lomba',
-            'total_bayar' => $harga,
-            'status_pembayaran' => 'berhasil',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        // Harga publikasi WAJIB diambil dari konstanta server berdasarkan tingkat lomba di database
+        $harga = XenditPaymentService::getCompetitionPublishAmount($lomba->tingkat_lomba);
 
-        $lomba->update([
-            'status' => 'aktif'
-        ]);
+        if ($harga <= 0) {
+            $lomba->update(['status' => 'aktif']);
 
-        return redirect()->route('penyelenggara.dashboard')->with('success', 'Pembayaran berhasil dikonfirmasi dan dicatat di sistem! Lomba Anda sekarang AKTIF.');
+            return redirect()->route('penyelenggara.dashboard')->with('success', 'Lomba berhasil diaktifkan!');
+        }
+
+        $description = 'Biaya Publikasi Lomba (' . ucfirst($lomba->tingkat_lomba) . '): ' . $lomba->judul_lomba;
+        $successUrl = route('payment.callback', ['transaction' => '__TRANSACTION_ID__']);
+        $failureUrl = route('payment.failed', ['transaction' => '__TRANSACTION_ID__']);
+
+        try {
+            $transaction = $xenditService->createInvoice(
+                Auth::user(),
+                PaymentTransaction::TYPE_COMPETITION_PUBLISH,
+                (int) $lomba->id,
+                $harga,
+                $description,
+                $successUrl,
+                $failureUrl
+            );
+        } catch (\Throwable $e) {
+            Log::error('Failed creating Xendit invoice for competition publish', [
+                'user_id' => Auth::id(),
+                'competition_id' => $lomba->id,
+                'exception' => get_class($e),
+                'message' => $e->getMessage(),
+            ]);
+
+            return back()->with('error', 'Gagal memproses tagihan pembayaran. Silakan coba beberapa saat lagi.');
+        }
+
+        if ($transaction->isPaid()) {
+            return redirect()->route('penyelenggara.dashboard')->with('success', 'Pembayaran publikasi sudah terverifikasi lunas! Lomba Anda sekarang AKTIF.');
+        }
+
+        return redirect()->away($transaction->invoice_url);
+    }
+
+    // 8b. Cek Status Pembayaran Publikasi Lomba Langsung ke Server Xendit
+    public function checkStatus(Request $request, $id, XenditPaymentService $xenditService)
+    {
+        $lomba = Competition::findOrFail($id);
+
+        if ((int) $lomba->user_id !== (int) Auth::id()) {
+            Log::warning('IDOR attempt detected on organizer payment status check', [
+                'user_id' => Auth::id(),
+                'competition_id' => $lomba->id,
+                'owner_id' => $lomba->user_id,
+                'ip' => $request->ip(),
+            ]);
+
+            abort(403, 'Akses ditolak.');
+        }
+
+        $transaction = PaymentTransaction::where('payment_type', PaymentTransaction::TYPE_COMPETITION_PUBLISH)
+            ->where('reference_id', $lomba->id)
+            ->where('user_id', Auth::id())
+            ->latest()
+            ->first();
+
+        if (! $transaction) {
+            return back()->with('warning', 'Belum ada tagihan pembayaran yang dibuat. Silakan klik "Bayar Sekarang".');
+        }
+
+        try {
+            $synced = $xenditService->verifyAndSyncInvoice($transaction);
+        } catch (\Throwable $e) {
+            Log::error('Failed verifying Xendit invoice status for competition publish', [
+                'user_id' => Auth::id(),
+                'competition_id' => $lomba->id,
+                'transaction_id' => $transaction->id,
+                'exception' => get_class($e),
+                'message' => $e->getMessage(),
+            ]);
+
+            return back()->with('error', 'Gagal memeriksa status pembayaran saat ini. Silakan coba beberapa saat lagi.');
+        }
+
+        if ($synced->isPaid()) {
+            return redirect()->route('penyelenggara.dashboard')->with('success', 'Pembayaran publikasi berhasil diverifikasi! Lomba Anda sekarang AKTIF.');
+        }
+
+        if ($synced->status === PaymentTransaction::STATUS_EXPIRED) {
+            return back()->with('error', 'Tagihan pembayaran sudah kedaluwarsa. Silakan klik "Bayar Sekarang" untuk membuat tagihan baru.');
+        }
+
+        return back()->with('warning', 'Pembayaran masih berstatus PENDING. Silakan selesaikan pembayaran melalui halaman Xendit.');
     }
 
     // 9. Verifikasi Pendaftaran Peserta
@@ -386,15 +595,36 @@ class OrganizerController extends Controller
     {
         $user = Auth::user();
         
-        // 1. Ambil semua lomba milik panitia
-        $competitions = Competition::where('user_id', $user->id)->latest()->get();
-        $competitionIds = $competitions->pluck('id')->toArray();
+        // 1. Ambil semua lomba milik panitia (hanya kolom yang diperlukan)
+        $competitions = Competition::query()
+            ->select(['id', 'judul_lomba', 'created_at'])
+            ->where('user_id', $user->id)
+            ->latest()
+            ->get();
 
-        // 2. Ambil semua registrasi terkait lomba tersebut beserta relasinya
-        $allRegistrations = Registration::with(['user.profile', 'field'])
-            ->whereHas('field', function ($query) use ($competitionIds) {
-                $query->whereIn('competition_id', $competitionIds);
-            })->get();
+        // 2. Ambil semua registrasi terkait lomba tersebut hanya jika lomba ada
+        if ($competitions->isNotEmpty()) {
+            $allRegistrations = Registration::query()
+                ->select([
+                    'registrations.id',
+                    'registrations.user_id',
+                    'registrations.competition_field_id',
+                    'registrations.jalur_pendaftaran',
+                    'registrations.status_pembayaran',
+                    'registrations.created_at',
+                ])
+                ->join('competition_fields', 'registrations.competition_field_id', '=', 'competition_fields.id')
+                ->join('competitions', 'competition_fields.competition_id', '=', 'competitions.id')
+                ->where('competitions.user_id', $user->id)
+                ->with([
+                    'user:id',
+                    'user.profile:id,user_id,asal_instansi',
+                    'field:id,competition_id,harga',
+                ])
+                ->get();
+        } else {
+            $allRegistrations = collect();
+        }
 
         // ==========================================
         // DATA GRAFIK 1: Pemasukan & Jalur

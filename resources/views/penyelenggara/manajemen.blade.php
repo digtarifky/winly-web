@@ -96,7 +96,7 @@
 
             @forelse($competitions as $lomba)
                 @php
-                    $totalPendaftar = $lomba->registrations_count ?? ($lomba->registrations()->count() ?? 0);
+                    $totalPendaftar = (int) ($lomba->registrations_count ?? 0);
                     $hariIni = \Carbon\Carbon::now()->startOfDay();
                     $tglTutup = $lomba->tgl_tutup_pendaftaran ? \Carbon\Carbon::parse($lomba->tgl_tutup_pendaftaran)->endOfDay() : $hariIni->copy()->addDays(30);
                     $kuota = $lomba->kuota_peserta ?? 100;
@@ -111,8 +111,8 @@
                     elseif ($sudahPenuh) { $alasanTutup = 'Kuota Penuh'; } 
                     elseif ($lewatTanggal) { $alasanTutup = 'Waktu Habis'; }
 
-                    $minPrice = $lomba->fields->min('harga') ?? 0;
-                    $maxPrice = $lomba->fields->max('harga') ?? 0;
+                    $minPrice = (int) ($lomba->fields_min_harga ?? 0);
+                    $maxPrice = (int) ($lomba->fields_max_harga ?? 0);
 
                     if ($minPrice == 0 && $maxPrice > 0) {
                         $priceText = 'FREE - Rp ' . number_format($maxPrice, 0, ',', '.');
@@ -121,6 +121,10 @@
                     } else {
                         $priceText = 'Rp ' . number_format($minPrice, 0, ',', '.');
                     }
+
+                    $posterUrl = (!empty($lomba->poster_media_id) && \Illuminate\Support\Facades\Route::has('media.show'))
+                        ? route('media.show', $lomba->poster_media_id)
+                        : ($lomba->poster ? asset('storage/' . $lomba->poster) : 'https://via.placeholder.com/400x500?text=Poster');
                 @endphp
 
                 <div class="bg-white rounded-[24px] border border-slate-100 shadow-xl shadow-slate-200/50 flex flex-col relative z-0 overflow-hidden transition-all duration-300">
@@ -133,8 +137,9 @@
                             </div>
                         @endif
 
-                        <img src="{{ $lomba->poster ? asset('storage/' . $lomba->poster) : 'https://via.placeholder.com/400x500?text=Poster' }}"
+                        <img src="{{ $posterUrl }}"
                             alt="Poster Lomba"
+                            loading="lazy"
                             class="w-full h-full object-cover {{ $isClosed ? 'opacity-70 grayscale' : '' }}">
                     </div>
 

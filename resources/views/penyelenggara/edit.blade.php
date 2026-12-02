@@ -404,18 +404,14 @@
                         <p class="text-2xl font-black text-slate-900 mb-4">Rp
                             {{ number_format($hargaPublikasi, 0, ',', '.') }}</p>
 
-                        <div class="border-2 border-dashed border-slate-200 p-2 w-32 h-32 mx-auto mb-5 rounded-xl">
-                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=PembayaranWinly&color=0f172a"
-                                class="w-full h-full opacity-80">
+                        <div class="bg-slate-50 border border-slate-200 p-3 mb-5 rounded-xl text-xs text-slate-600">
+                            Pembayaran publikasi diproses aman melalui Xendit Invoice. Lomba otomatis aktif setelah pembayaran terverifikasi.
                         </div>
 
-                        <form action="{{ route('penyelenggara.confirmPayment', $lomba->id) }}" method="POST">
-                            @csrf
-                            <button type="submit"
-                                class="w-full bg-green-500 hover:bg-green-600 text-white text-sm font-bold py-3 rounded-full shadow-lg shadow-green-200 transition-all">
-                                Konfirmasi Pembayaran
-                            </button>
-                        </form>
+                        <a href="{{ route('penyelenggara.payment', $lomba->id) }}"
+                            class="block w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-3 rounded-full shadow-lg shadow-blue-200 transition-all">
+                            Bayar Sekarang
+                        </a>
                     </div>
                 </div>
             @endif

@@ -17,6 +17,24 @@
             <p class="text-slate-500 font-medium">Kelola dan pantau status pesanan lomba Anda</p>
         </div>
 
+        @if (session('success'))
+            <div class="mb-6 bg-emerald-50 border border-emerald-200 text-emerald-700 px-5 py-3.5 rounded-2xl text-sm font-bold">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if (session('warning'))
+            <div class="mb-6 bg-amber-50 border border-amber-200 text-amber-800 px-5 py-3.5 rounded-2xl text-sm font-bold">
+                {{ session('warning') }}
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="mb-6 bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded-2xl text-sm font-bold">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <div class="bg-white border border-slate-200 rounded-xl px-5 py-3 mb-6 shadow-sm text-sm text-slate-600">
             Menampilkan <span class="font-bold text-slate-900">{{ $pesanan->count() }}</span> pesanan
         </div>

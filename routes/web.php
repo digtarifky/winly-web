@@ -8,6 +8,8 @@ use App\Http\Controllers\OrganizerController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\PaymentCallbackController;
+use App\Http\Controllers\XenditWebhookController;
 
 // ==========================================
 // AREA PUBLIK (Bisa diakses siapa saja)
@@ -21,6 +23,11 @@ Route::get('/news', function () {
 })->name('news');
 
 Route::get('/competitions', [PublicController::class, 'competitions'])->name('competitions');
+
+// ==========================================
+// WEBHOOK PEMBAYARAN XENDIT (Server-to-Server, CSRF dikecualikan di bootstrap/app.php)
+// ==========================================
+Route::post('/webhooks/xendit', [XenditWebhookController::class, 'handle'])->name('webhooks.xendit');
 
 // ==========================================
 // AREA GUEST (Hanya untuk yang BELUM login)
@@ -104,10 +111,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/pesanan', [ProfileController::class, 'pesanan'])->name('pesanan')->middleware('role.peserta');
     Route::post('/lomba/{id}/bookmark', [ProfileController::class, 'toggleBookmark'])->name('bookmark.toggle')->middleware('role.peserta');
     
-    // Pendaftaran & Pembayaran (Peserta)
+    // Pendaftaran & Pembayaran Xendit (Peserta)
     Route::post('/registrations/store', [RegistrationController::class, 'store'])->name('registrations.store')->middleware('role.peserta');
     Route::get('/peserta/pembayaran/{id}', [RegistrationController::class, 'payment'])->name('peserta.payment')->middleware('role.peserta');
-    Route::post('/peserta/pembayaran/{id}/konfirmasi', [RegistrationController::class, 'confirmPayment'])->name('peserta.payment.confirm')->middleware('role.peserta');
+    Route::post('/peserta/pembayaran/{id}/bayar', [RegistrationController::class, 'pay'])->name('peserta.payment.pay')->middleware(['role.peserta', 'throttle:10,1']);
+    Route::post('/peserta/pembayaran/{id}/cek-status', [RegistrationController::class, 'checkStatus'])->name('peserta.payment.check')->middleware(['role.peserta', 'throttle:10,1']);
+
+    // Callback Redirect Setelah Pembayaran Xendit (Peserta & Penyelenggara)
+    Route::get('/payment/callback/{transaction}', [PaymentCallbackController::class, 'success'])->name('payment.callback')->middleware('throttle:10,1');
+    Route::get('/payment/failed/{transaction}', [PaymentCallbackController::class, 'failed'])->name('payment.failed')->middleware('throttle:10,1');
 
 });
 
@@ -132,9 +144,10 @@ Route::prefix('penyelenggara')->name('penyelenggara.')->middleware(['auth', 'rol
     // Route untuk Toggle Buka/Tutup Pendaftaran Manual
     Route::patch('/lomba/{id}/toggle-status', [OrganizerController::class, 'toggleStatus'])->name('toggle-status');
 
-    // Pembayaran QRIS Penyelenggara
+    // Pembayaran Publikasi Lomba via Xendit (Penyelenggara)
     Route::get('/pembayaran-lomba/{id}', [OrganizerController::class, 'payment'])->name('payment');
-    Route::post('/pembayaran-lomba/{id}/konfirmasi', [OrganizerController::class, 'confirmPayment'])->name('confirmPayment');
+    Route::post('/pembayaran-lomba/{id}/bayar', [OrganizerController::class, 'pay'])->name('payment.pay')->middleware('throttle:10,1');
+    Route::post('/pembayaran-lomba/{id}/cek-status', [OrganizerController::class, 'checkStatus'])->name('payment.check')->middleware('throttle:10,1');
     
     // Export Excel
     Route::get('/export-peserta', [OrganizerController::class, 'exportExcel'])->name('export.excel');
