@@ -126,7 +126,32 @@ return [
         'emergency' => [
             'path' => storage_path('logs/laravel.log'),
         ],
+        // ===== TAMBAHKAN MULAI DARI SINI =====
 
+        // Log keamanan (RBAC, login Google gagal, rate limit).
+        // Lokal (Laragon): file harian. Di Vercel: set LOG_SECURITY_STACK=security_stderr
+        'security' => [
+            'driver' => 'stack',
+            'channels' => explode(',', (string) env('LOG_SECURITY_STACK', 'security_file')),
+            'ignore_exceptions' => true,
     ],
+    'security_file' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/security.log'),
+            'level' => 'info',
+            'days' => env('LOG_SECURITY_DAYS', 30),
+            'replace_placeholders' => true,
+    ],
+    'security_stderr' => [
+            'driver' => 'monolog',
+            'level' => 'info',
+            'handler' => StreamHandler::class,
+            'handler_with' => [
+                'stream' => 'php://stderr',
+            ],
+            'processors' => [PsrLogMessageProcessor::class],
+    ],
+    
 
+],
 ];
