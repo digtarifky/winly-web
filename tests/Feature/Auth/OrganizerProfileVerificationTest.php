@@ -5,7 +5,6 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class OrganizerProfileVerificationTest extends TestCase
@@ -14,8 +13,6 @@ class OrganizerProfileVerificationTest extends TestCase
 
     public function test_organizer_can_access_profile_page(): void
     {
-        Storage::fake('public');
-
         $user = User::factory()->create(['role' => 'penyelenggara']);
 
         $response = $this->actingAs($user)->get('/profile');
@@ -34,8 +31,6 @@ class OrganizerProfileVerificationTest extends TestCase
 
     public function test_organizer_can_update_profile_with_documents(): void
     {
-        Storage::fake('public');
-
         $user = User::factory()->create(['role' => 'penyelenggara']);
 
         $ktp = UploadedFile::fake()->image('ktp.jpg')->size(100);
@@ -53,8 +48,10 @@ class OrganizerProfileVerificationTest extends TestCase
         $response->assertSessionHas('success');
 
         $user->refresh();
-        $this->assertNotNull($user->dokumen_ktp);
-        $this->assertNotNull($user->dokumen_legalitas);
+        $this->assertNotNull($user->dokumen_ktp_media_id);
+        $this->assertNotNull($user->dokumen_legalitas_media_id);
+        $this->assertNull($user->dokumen_ktp);
+        $this->assertNull($user->dokumen_legalitas);
         $this->assertSame('pending', $user->status_verifikasi);
     }
 

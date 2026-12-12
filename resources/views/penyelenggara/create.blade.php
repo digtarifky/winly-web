@@ -53,7 +53,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Upload Poster *</label>
-                            <input type="file" name="poster" accept="image/*" @change="handlePoster" required
+                            <input type="file" name="poster" accept="image/jpeg,image/png,image/webp" @change="handlePoster" required
                                 class="w-full text-sm text-slate-500 border border-slate-200 rounded-xl p-2.5 bg-slate-50 focus:ring-blue-500">
                         </div>
                         <div>

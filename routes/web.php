@@ -10,6 +10,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\XenditWebhookController;
+use App\Http\Controllers\MediaController;
 
 // ==========================================
 // AREA PUBLIK (Bisa diakses siapa saja)
@@ -23,6 +24,7 @@ Route::get('/news', function () {
 })->name('news');
 
 Route::get('/competitions', [PublicController::class, 'competitions'])->name('competitions');
+Route::get('/media/{mediaFile}', [MediaController::class, 'show'])->name('media.show');
 
 // ==========================================
 // WEBHOOK PEMBAYARAN XENDIT (Server-to-Server, CSRF dikecualikan di bootstrap/app.php)

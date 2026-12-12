@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\MediaFile;
 use App\Models\Registration;
 use App\Models\Transaction;
-use App\Services\MediaService;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
@@ -29,9 +28,19 @@ class MediaController extends Controller
             abort(404);
         }
 
-        $mimeType = in_array($mediaFile->mime_type, MediaService::ALLOWED_MIMES, true)
-            ? $mediaFile->mime_type
-            : 'application/octet-stream';
+        $allowedExtensions = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            'application/pdf' => 'pdf',
+        ];
+
+        if (! array_key_exists($mediaFile->mime_type, $allowedExtensions)) {
+            abort(404);
+        }
+
+        $mimeType = $mediaFile->mime_type;
+        $fileName = $mimeType === 'application/pdf' ? 'dokumen.pdf' : 'berkas.'.$allowedExtensions[$mimeType];
 
         $cacheControl = $mediaFile->is_private
             ? 'private, no-store, max-age=0'
@@ -39,6 +48,7 @@ class MediaController extends Controller
 
         return response($binary, 200)
             ->header('Content-Type', $mimeType)
+            ->header('Content-Disposition', 'inline; filename="'.$fileName.'"')
             ->header('X-Content-Type-Options', 'nosniff')
             ->header('Cache-Control', $cacheControl);
     }
@@ -51,7 +61,7 @@ class MediaController extends Controller
             return false;
         }
 
-        if ($mediaFile->uploaded_by === $user->id || $user->role === 'admin') {
+        if ((int) $mediaFile->uploaded_by === (int) $user->id || $user->role === 'admin') {
             return true;
         }
 

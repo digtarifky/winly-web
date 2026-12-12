@@ -130,7 +130,7 @@
                                 <p class="text-[11px] text-slate-400 mb-4 font-medium">Sebagai bukti penanggung jawab acara. (Maks 2MB)</p>
                                 
                                 <div class="relative">
-                                    <input type="file" name="dokumen_ktp" id="dokumen_ktp" accept=".jpg,.jpeg,.png,.pdf" class="hidden"
+                                    <input type="file" name="dokumen_ktp" id="dokumen_ktp" accept=".jpg,.jpeg,.png,.webp,.pdf" class="hidden"
                                         onchange="document.getElementById('file-name-ktp').textContent = this.files.length > 0 ? this.files[0].name : 'Pilih file KTP...'">
                                     
                                     <label for="dokumen_ktp" class="flex items-center justify-between w-full px-4 py-3 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-blue-400 hover:ring-1 hover:ring-blue-100 transition-all group">
@@ -148,7 +148,7 @@
                                     <span class="text-red-500 text-[10px] font-bold mt-2 block">{{ $message }}</span>
                                 @enderror
 
-                                @if($user->dokumen_ktp && !$user->isRejected())
+                                @if(($user->dokumen_ktp_media_id || $user->dokumen_ktp) && !$user->isRejected())
                                     <p class="mt-3 text-[10px] font-bold text-emerald-600 flex items-center gap-1.5">
                                         <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
                                         Dokumen KTP sudah terunggah
@@ -161,7 +161,7 @@
                                 <p class="text-[11px] text-slate-400 mb-4 font-medium">Bukti bahwa Anda mewakili instansi terkait. (Maks 2MB)</p>
                                 
                                 <div class="relative">
-                                    <input type="file" name="dokumen_legalitas" id="dokumen_legalitas" accept=".jpg,.jpeg,.png,.pdf" class="hidden"
+                                    <input type="file" name="dokumen_legalitas" id="dokumen_legalitas" accept=".jpg,.jpeg,.png,.webp,.pdf" class="hidden"
                                         onchange="document.getElementById('file-name-legalitas').textContent = this.files.length > 0 ? this.files[0].name : 'Pilih surat legalitas...'">
                                     
                                     <label for="dokumen_legalitas" class="flex items-center justify-between w-full px-4 py-3 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-blue-400 hover:ring-1 hover:ring-blue-100 transition-all group">
@@ -179,7 +179,7 @@
                                     <span class="text-red-500 text-[10px] font-bold mt-2 block">{{ $message }}</span>
                                 @enderror
 
-                                @if($user->dokumen_legalitas && !$user->isRejected())
+                                @if(($user->dokumen_legalitas_media_id || $user->dokumen_legalitas) && !$user->isRejected())
                                     <p class="mt-3 text-[10px] font-bold text-emerald-600 flex items-center gap-1.5">
                                         <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
                                         Surat Legalitas sudah terunggah

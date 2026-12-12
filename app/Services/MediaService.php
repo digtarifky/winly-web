@@ -6,37 +6,72 @@ use App\Models\MediaFile;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
-use InvalidArgumentException;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class MediaService
 {
-    public const ALLOWED_MIMES = [
+    public const IMAGE_MIMES = [
         'image/jpeg',
         'image/png',
         'image/webp',
     ];
 
-    /**
-     * Simpan file gambar yang diunggah ke tabel media_files (base64).
-     */
-    public function upload(UploadedFile $file, bool $isPrivate = false, ?int $uploadedBy = null): MediaFile
-    {
-        $mimeType = $file->getMimeType();
+    public const DOCUMENT_MIMES = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'application/pdf',
+    ];
 
-        if (! in_array($mimeType, self::ALLOWED_MIMES, true)) {
-            throw new InvalidArgumentException('Tipe berkas tidak diizinkan. Hanya gambar JPG, PNG, atau WEBP yang diperbolehkan.');
+    public const ALLOWED_MIMES = self::IMAGE_MIMES;
+
+    /**
+     * Simpan unggahan ke tabel media_files setelah memeriksa MIME dari isi berkas.
+     */
+    public function upload(
+        UploadedFile $file,
+        array $allowedMimes,
+        bool $isPrivate = false,
+        ?int $uploadedBy = null,
+        string $inputName = 'file'
+    ): MediaFile {
+        $realPath = $file->getRealPath();
+
+        if ($realPath === false) {
+            throw new RuntimeException('Gagal membaca berkas yang diunggah.');
         }
 
-        $realPath = $file->getRealPath();
-        $binary = $realPath !== false ? file_get_contents($realPath) : false;
+        $mimeType = (new \finfo(FILEINFO_MIME_TYPE))->file($realPath);
+        $binary = file_get_contents($realPath);
 
-        if ($binary === false) {
-            throw new InvalidArgumentException('Gagal membaca berkas yang diunggah.');
+        if (! is_string($mimeType) || $binary === false) {
+            throw new RuntimeException('Gagal membaca isi berkas yang diunggah.');
+        }
+
+        $validImage = in_array($mimeType, self::IMAGE_MIMES, true)
+            && ($imageInfo = @getimagesize($realPath)) !== false
+            && ($imageInfo['mime'] ?? null) === $mimeType;
+        $validPdf = $mimeType === 'application/pdf'
+            && strpos(substr($binary, 0, 1024), '%PDF-') !== false;
+
+        if (
+            ! in_array($mimeType, $allowedMimes, true)
+            || (in_array($mimeType, self::IMAGE_MIMES, true) && ! $validImage)
+            || ($mimeType === 'application/pdf' && ! $validPdf)
+        ) {
+            $allowedFormats = in_array('application/pdf', $allowedMimes, true)
+                ? 'JPG, PNG, WEBP, atau PDF asli'
+                : 'gambar JPG, PNG, atau WEBP asli';
+
+            throw ValidationException::withMessages([
+                $inputName => 'Berkas ditolak. Unggah ' . $allowedFormats . '.',
+            ]);
         }
 
         $originalName = $file->getClientOriginalName();
         $safeOriginalName = $originalName !== ''
-            ? Str::limit(basename($originalName), 255, '')
+            ? Str::limit(basename(str_replace('\\', '/', $originalName)), 255, '')
             : null;
 
         return MediaFile::create([

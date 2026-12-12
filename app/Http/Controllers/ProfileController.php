@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use App\Models\User;
+use App\Services\MediaService;
 
 class ProfileController extends Controller
 {
@@ -24,7 +26,7 @@ class ProfileController extends Controller
         return view('profile', compact('user', 'profile', 'bookmarkedCompetitions'));
     }
 
-    public function update(Request $request)
+    public function update(Request $request, MediaService $mediaService)
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
@@ -40,8 +42,8 @@ class ProfileController extends Controller
         // 2. Tambahan Validasi Khusus Penyelenggara (Berkas Terpisah)
         if ($user->isPenyelenggara()) {
             $rules['tingkat_pendidikan'] = 'required|in:Universitas,Sekolah,Komunitas/Organisasi,Perusahaan,Instansi Pemerintah';
-            $rules['dokumen_ktp'] = 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048';
-            $rules['dokumen_legalitas'] = 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048';
+            $rules['dokumen_ktp'] = 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:2048';
+            $rules['dokumen_legalitas'] = 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:2048';
         } else {
             $rules['tingkat_pendidikan'] = 'required|in:SD,SMP,SMA,Mahasiswa,Umum';
         }
@@ -63,43 +65,34 @@ class ProfileController extends Controller
         if ($user->isPenyelenggara()) {
             $hasNewUpload = false;
 
-            // Proses Upload KTP
-            if ($request->hasFile('dokumen_ktp')) {
-                $dir = public_path('uploads/verifikasi/ktp');
-                if (!file_exists($dir)) {
-                    mkdir($dir, 0777, true);
-                }
-                if ($user->dokumen_ktp && file_exists(public_path($user->dokumen_ktp))) {
-                    unlink(public_path($user->dokumen_ktp));
-                }
-                $file = $request->file('dokumen_ktp');
-                $filename = time() . '_' . $file->getClientOriginalName();
-                $file->move($dir, $filename);
-                $user->dokumen_ktp = 'uploads/verifikasi/ktp/' . $filename;
-                $hasNewUpload = true;
-            }
+            DB::transaction(function () use ($request, $user, $mediaService, &$hasNewUpload) {
+                foreach ([
+                    'dokumen_ktp' => 'dokumen_ktp_media_id',
+                    'dokumen_legalitas' => 'dokumen_legalitas_media_id',
+                ] as $inputName => $mediaColumn) {
+                    if (! $request->hasFile($inputName)) {
+                        continue;
+                    }
 
-            // Proses Upload Surat Organisasi/Legalitas
-            if ($request->hasFile('dokumen_legalitas')) {
-                $dir = public_path('uploads/verifikasi/legalitas');
-                if (!file_exists($dir)) {
-                    mkdir($dir, 0777, true);
-                }
-                if ($user->dokumen_legalitas && file_exists(public_path($user->dokumen_legalitas))) {
-                    unlink(public_path($user->dokumen_legalitas));
-                }
-                $file = $request->file('dokumen_legalitas');
-                $filename = time() . '_' . $file->getClientOriginalName();
-                $file->move($dir, $filename);
-                $user->dokumen_legalitas = 'uploads/verifikasi/legalitas/' . $filename;
-                $hasNewUpload = true;
-            }
+                    $mediaFile = $mediaService->upload(
+                        $request->file($inputName),
+                        MediaService::DOCUMENT_MIMES,
+                        true,
+                        (int) $user->id,
+                        $inputName
+                    );
 
-            // Jika ada file baru yang diunggah, ubah status jadi pending agar di-review Admin
-            if ($hasNewUpload) {
-                $user->status_verifikasi = 'pending';
-                $user->save();
-            }
+                    $mediaService->delete($user->{$mediaColumn});
+                    $user->{$mediaColumn} = $mediaFile->id;
+                    $user->{$inputName} = null;
+                    $hasNewUpload = true;
+                }
+
+                if ($hasNewUpload) {
+                    $user->status_verifikasi = 'pending';
+                    $user->save();
+                }
+            });
         }
 
         return back()->with('success', 'Data profil dan verifikasi berhasil disimpan!');
