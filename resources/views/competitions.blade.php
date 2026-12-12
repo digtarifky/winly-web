@@ -557,7 +557,7 @@
                                         class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
                                 </div>
                             </div>
-                            <p class="text-[11px] text-slate-400 mt-1">*Format file wajib JPG, PNG, atau PDF (Maks. 2MB
+                            <p class="text-[11px] text-slate-400 mt-1">*Format file wajib JPG, PNG, atau WEBP (Maks. 2MB
                                 per file).</p>
                         </div>
                     </div>

@@ -26,6 +26,8 @@ class MediaService
 
     public const ALLOWED_MIMES = self::IMAGE_MIMES;
 
+    public const MAX_FILE_SIZE = 2 * 1024 * 1024;
+
     private const MIME_EXTENSIONS = [
         'image/jpeg' => ['jpg', 'jpeg'],
         'image/png' => ['png'],
@@ -43,10 +45,44 @@ class MediaService
         ?int $uploadedBy = null,
         string $inputName = 'file'
     ): MediaFile {
+        $validatedFile = $this->validateUpload($file, $allowedMimes, $inputName);
+        $mimeType = $validatedFile['mime_type'];
+        $binary = $validatedFile['binary'];
+
+        $originalName = $file->getClientOriginalName();
+        $safeOriginalName = $originalName !== ''
+            ? Str::limit(basename(str_replace('\\', '/', $originalName)), 255, '')
+            : null;
+
+        return MediaFile::create([
+            'uploaded_by' => $uploadedBy ?? Auth::id(),
+            'original_name' => $safeOriginalName,
+            'mime_type' => $mimeType,
+            'size' => strlen($binary),
+            'is_private' => (bool) $isPrivate,
+            'data' => base64_encode($binary),
+        ]);
+    }
+
+    /**
+     * @return array{mime_type: string, binary: string}
+     */
+    public function validateUpload(UploadedFile $file, array $allowedMimes, string $inputName = 'file'): array
+    {
         $realPath = $file->getRealPath();
 
         if ($realPath === false) {
             throw new RuntimeException('Gagal membaca berkas yang diunggah.');
+        }
+
+        $size = filesize($realPath);
+
+        if ($size === false) {
+            throw new RuntimeException('Gagal membaca ukuran berkas yang diunggah.');
+        }
+
+        if ($size > self::MAX_FILE_SIZE) {
+            $this->rejectUpload($allowedMimes, $inputName);
         }
 
         $mimeType = (new \finfo(FILEINFO_MIME_TYPE))->file($realPath);
@@ -63,34 +99,35 @@ class MediaService
             && ($imageInfo['mime'] ?? null) === $mimeType;
         $validPdf = $mimeType === 'application/pdf'
             && strpos(substr($binary, 0, 1024), '%PDF-') !== false;
+        $containsActiveContent = stripos($binary, '<?php') !== false
+            || strpos($binary, '<?=') !== false
+            || stripos($binary, '<script') !== false;
 
         if (
             ! in_array($mimeType, $allowedMimes, true)
             || ! $validExtension
+            || strlen($binary) > self::MAX_FILE_SIZE
+            || $containsActiveContent
             || (in_array($mimeType, self::IMAGE_MIMES, true) && ! $validImage)
             || ($mimeType === 'application/pdf' && ! $validPdf)
         ) {
-            $allowedFormats = in_array('application/pdf', $allowedMimes, true)
-                ? 'JPG, PNG, WEBP, atau PDF asli'
-                : 'gambar JPG, PNG, atau WEBP asli';
-
-            throw ValidationException::withMessages([
-                $inputName => 'Berkas ditolak. Unggah ' . $allowedFormats . '.',
-            ]);
+            $this->rejectUpload($allowedMimes, $inputName);
         }
 
-        $originalName = $file->getClientOriginalName();
-        $safeOriginalName = $originalName !== ''
-            ? Str::limit(basename(str_replace('\\', '/', $originalName)), 255, '')
-            : null;
-
-        return MediaFile::create([
-            'uploaded_by' => $uploadedBy ?? Auth::id(),
-            'original_name' => $safeOriginalName,
+        return [
             'mime_type' => $mimeType,
-            'size' => strlen($binary),
-            'is_private' => (bool) $isPrivate,
-            'data' => base64_encode($binary),
+            'binary' => $binary,
+        ];
+    }
+
+    private function rejectUpload(array $allowedMimes, string $inputName): void
+    {
+        $allowedFormats = in_array('application/pdf', $allowedMimes, true)
+            ? 'JPG, PNG, WEBP, atau PDF asli'
+            : 'gambar JPG, PNG, atau WEBP asli';
+
+        throw ValidationException::withMessages([
+            $inputName => 'Berkas ditolak. Unggah ' . $allowedFormats . '.',
         ]);
     }
 
