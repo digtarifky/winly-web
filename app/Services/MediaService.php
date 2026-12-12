@@ -26,8 +26,15 @@ class MediaService
 
     public const ALLOWED_MIMES = self::IMAGE_MIMES;
 
+    private const MIME_EXTENSIONS = [
+        'image/jpeg' => ['jpg', 'jpeg'],
+        'image/png' => ['png'],
+        'image/webp' => ['webp'],
+        'application/pdf' => ['pdf'],
+    ];
+
     /**
-     * Simpan unggahan ke tabel media_files setelah memeriksa MIME dari isi berkas.
+     * Simpan unggahan ke tabel media_files setelah memeriksa MIME, isi, dan ekstensi berkas.
      */
     public function upload(
         UploadedFile $file,
@@ -44,11 +51,13 @@ class MediaService
 
         $mimeType = (new \finfo(FILEINFO_MIME_TYPE))->file($realPath);
         $binary = file_get_contents($realPath);
+        $extension = strtolower(pathinfo($file->getClientOriginalName(), PATHINFO_EXTENSION));
 
         if (! is_string($mimeType) || $binary === false) {
             throw new RuntimeException('Gagal membaca isi berkas yang diunggah.');
         }
 
+        $validExtension = in_array($extension, self::MIME_EXTENSIONS[$mimeType] ?? [], true);
         $validImage = in_array($mimeType, self::IMAGE_MIMES, true)
             && ($imageInfo = @getimagesize($realPath)) !== false
             && ($imageInfo['mime'] ?? null) === $mimeType;
@@ -57,6 +66,7 @@ class MediaService
 
         if (
             ! in_array($mimeType, $allowedMimes, true)
+            || ! $validExtension
             || (in_array($mimeType, self::IMAGE_MIMES, true) && ! $validImage)
             || ($mimeType === 'application/pdf' && ! $validPdf)
         ) {

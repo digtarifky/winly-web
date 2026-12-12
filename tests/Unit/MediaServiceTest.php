@@ -30,4 +30,31 @@ class MediaServiceTest extends TestCase
             unlink($path);
         }
     }
+
+    public function test_rejects_image_when_filename_extension_does_not_match_content_mime(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'upload-');
+        file_put_contents(
+            $path,
+            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC')
+        );
+        $file = new UploadedFile($path, 'image.jpg', null, UPLOAD_ERR_OK, true);
+
+        try {
+            $this->assertSame('image/png', (new \finfo(FILEINFO_MIME_TYPE))->file($path));
+            $this->assertNotFalse(getimagesize($path));
+            $this->expectException(ValidationException::class);
+            $this->expectExceptionMessage('Berkas ditolak. Unggah gambar JPG, PNG, atau WEBP asli.');
+
+            (new MediaService)->upload(
+                $file,
+                MediaService::IMAGE_MIMES,
+                false,
+                1,
+                'poster'
+            );
+        } finally {
+            unlink($path);
+        }
+    }
 }
