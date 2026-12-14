@@ -44,7 +44,11 @@ class PublicController extends Controller
             return view('home', compact('latestCompetitions', 'upcomingDeadlines'));
         } catch (\Exception $e) {
             report($e);
-            return back()->withErrors([
+
+            return view('home', [
+                'latestCompetitions' => collect(),
+                'upcomingDeadlines' => collect(),
+            ])->withErrors([
                 'db' => 'Terjadi kendala teknis pada sistem.',
             ]);
         }
@@ -79,7 +83,11 @@ class PublicController extends Controller
             return view('competitions', compact('competitions', 'upcomingDeadlines'));
         } catch (\Exception $e) {
             report($e);
-            return back()->withErrors([
+
+            return view('competitions', [
+                'competitions' => collect(),
+                'upcomingDeadlines' => collect(),
+            ])->withErrors([
                 'db' => 'Terjadi kendala teknis pada sistem.',
             ]);
         }

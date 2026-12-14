@@ -69,11 +69,12 @@ class SecurityTest extends TestCase
 
         $response = $this->get('/');
 
-        $response->assertRedirect('/');
-        $response->assertSessionHasErrors('db');
+        $response->assertOk();
+        $response->assertSee('Terjadi kendala teknis pada sistem.');
+        $response->assertDontSee('SQLSTATE');
         $this->assertSame(
             'Terjadi kendala teknis pada sistem.',
-            session('errors')->getBag('default')->first('db')
+            $response->viewData('errors')->getBag('default')->first('db')
         );
     }
 }
