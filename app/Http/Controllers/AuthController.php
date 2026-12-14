@@ -29,10 +29,17 @@ class AuthController extends Controller
     {
         try {
             $googleUser = Socialite::driver('google')->user();
-        } catch (InvalidStateException $e) {
-             SecurityLog::googleLoginFailed($request, 'state OAuth tidak valid');
+        } catch (\Throwable $e) {
+            SecurityLog::googleLoginFailed($request, 'verifikasi Google gagal: ' . $e->getMessage());
             return redirect()->route('auth')->withErrors([
                 'google' => 'Verifikasi Google gagal. Silakan coba lagi.',
+            ]);
+        }
+
+        if (($googleUser->user['email_verified'] ?? false) !== true) {
+            SecurityLog::googleLoginFailed($request, 'email Google belum terverifikasi');
+            return redirect()->route('auth')->withErrors([
+                'google' => 'Email Google Anda belum terverifikasi.',
             ]);
         }
 
@@ -44,6 +51,13 @@ class AuthController extends Controller
             $user = User::where('email', $googleUser->getEmail())->first();
 
             if ($user) {
+                if ($user->role === 'admin' || ($user->google_id && $user->google_id !== $googleUser->id)) {
+                    SecurityLog::googleLoginFailed($request, 'auto-link email ditolak untuk akun admin atau google_id berbeda');
+                    return redirect()->route('auth')->withErrors([
+                        'google' => 'Akun ini tidak dapat ditautkan secara otomatis dengan Google.',
+                    ]);
+                }
+
                 $user->update(['google_id' => $googleUser->id]);
             } else {
                 // User baru - simpan data untuk pemilihan role
@@ -58,7 +72,11 @@ class AuthController extends Controller
             }
         }
 
-        Auth::login($user, true);
+        Auth::login($user, $user->role !== 'admin');
+        if ($user->role === 'admin') {
+            $user->remember_token = null;
+            $user->save();
+        }
         $request->session()->regenerate();
 
         if ($user->role === 'admin') {
@@ -95,12 +113,19 @@ class AuthController extends Controller
         if ($existingUser) {
             session()->forget('google_user_data');
 
-            Auth::login($existingUser, true);
+            Auth::login($existingUser, $existingUser->role !== 'admin');
+            if ($existingUser->role === 'admin') {
+                $existingUser->remember_token = null;
+                $existingUser->save();
+            }
             $request->session()->regenerate();
 
             if ($existingUser->role === 'admin') {
                 return redirect()->route('admin.dashboard')->with('success', 'Selamat datang kembali, Admin!');
             } elseif ($existingUser->role === 'penyelenggara') {
+                if (!$existingUser->isVerified()) {
+                    return redirect()->route('profile.index')->with('warning', 'Lengkapi profil dan unggah dokumen verifikasi sebelum mengelola lomba.');
+                }
                 return redirect()->route('penyelenggara.dashboard')->with('success', 'Selamat datang kembali, Penyelenggara!');
             }
 
@@ -128,7 +153,11 @@ class AuthController extends Controller
 
         session()->forget('google_user_data');
 
-        Auth::login($user, true);
+        Auth::login($user, $user->role !== 'admin');
+        if ($user->role === 'admin') {
+            $user->remember_token = null;
+            $user->save();
+        }
         $request->session()->regenerate();
 
         if ($user->role === 'penyelenggara') {

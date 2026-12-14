@@ -40,7 +40,7 @@ Route::middleware('guest')->group(function () {
 
     // Rute Login dengan Google (dibatasi 5x per menit)
     Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('google.login')->middleware('throttle:login');
-    Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('google.callback');
+    Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('google.callback')->middleware('throttle:login');
 
     // Rute pemilihan role setelah signup Google (user baru)
     Route::get('/auth/google/role', function () {
@@ -51,7 +51,7 @@ Route::middleware('guest')->group(function () {
         return view('auth.google-role', compact('googleData'));
     })->name('google.role.select');
 
-    Route::post('/auth/google/role', [AuthController::class, 'googleSelectRole'])->name('google.role.submit');
+    Route::post('/auth/google/role', [AuthController::class, 'googleSelectRole'])->name('google.role.submit')->middleware('throttle:login');
 
     // Alias route lama agar tetap kompatibel
     Route::redirect('/login', '/masuk')->name('login');
@@ -62,9 +62,8 @@ Route::middleware('guest')->group(function () {
 // ==========================================
 // AREA AUTH (Harus Login - Peserta)
 // ==========================================
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-
 Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // Dashboard Peserta
     Route::get('/home', function () {

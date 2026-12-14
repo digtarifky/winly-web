@@ -38,6 +38,7 @@ class GoogleAuthenticationTest extends TestCase
         $googleUser->id = 'google_123';
         $googleUser->name = 'Test User';
         $googleUser->email = 'test@example.com';
+        $googleUser->user = ['email_verified' => true];
 
         Socialite::fake('google', $googleUser);
 
@@ -53,6 +54,7 @@ class GoogleAuthenticationTest extends TestCase
         $googleUser->id = 'google_new';
         $googleUser->name = 'New User';
         $googleUser->email = 'new@example.com';
+        $googleUser->user = ['email_verified' => true];
 
         Socialite::fake('google', $googleUser);
 
