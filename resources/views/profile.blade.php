@@ -163,7 +163,7 @@
                     <div class="bg-white rounded-[24px] border border-slate-100 shadow-xl shadow-slate-200/50 flex flex-col group hover:-translate-y-1 transition-all duration-300 relative z-0">
                         
                         <div class="relative w-full aspect-[1/1] bg-slate-100 rounded-t-[24px] overflow-hidden">
-                            <img src="{{ $lomba->poster ? asset('storage/' . $lomba->poster) : 'https://via.placeholder.com/400x500?text=Poster' }}"
+                            <img src="{{ $lomba->posterUrl() ?? 'https://via.placeholder.com/400x500?text=Poster' }}"
                                 alt="Poster Lomba" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                             
                             <div class="absolute top-4 right-4 flex gap-1.5">

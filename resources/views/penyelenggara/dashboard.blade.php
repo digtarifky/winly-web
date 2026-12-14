@@ -131,7 +131,7 @@
                                     <tr class="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
                                         <td class="px-4 py-5">
                                             <p class="font-bold text-slate-900">{{ $reg->user->profile->nama_lengkap ?? 'User Baru' }}</p>
-                                            <p class="text-xs text-blue-600 font-medium">{{ $reg->user->profile->no_wa ?? '-' }}</p>
+                                            <p class="text-xs text-blue-600 font-medium">{{ \App\Support\DataMasker::mask($reg->user->profile->no_wa ?? null) }}</p>
                                         </td>
                                         <td class="px-4 py-5 text-slate-600 font-medium">
                                             {{ $reg->user->profile->asal_instansi ?? '-' }}
@@ -170,7 +170,7 @@
                                     <tr class="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
                                         <td class="px-4 py-5">
                                             <p class="font-bold text-slate-900">{{ $reg->user->profile->nama_lengkap ?? 'User' }}</p>
-                                            <p class="text-xs text-blue-600 font-medium">{{ $reg->user->profile->no_wa ?? '-' }}</p>
+                                            <p class="text-xs text-blue-600 font-medium">{{ \App\Support\DataMasker::mask($reg->user->profile->no_wa ?? null) }}</p>
                                         </td>
                                         <td class="px-4 py-5 text-slate-600 font-medium">
                                             {{ $reg->user->profile->asal_instansi ?? '-' }}
@@ -214,16 +214,15 @@
                                                             </div>
                                                             <div class="p-6 overflow-y-auto flex-1">
                                                                 @php
-                                                                    $hasMediaRoute = \Illuminate\Support\Facades\Route::has('media.show');
-                                                                    $followUrl = (!empty($reg->bukti_follow_media_id) && $hasMediaRoute)
+                                                                    $followUrl = $reg->bukti_follow_media_id
                                                                         ? route('media.show', $reg->bukti_follow_media_id)
-                                                                        : ($reg->bukti_follow ? asset('storage/' . $reg->bukti_follow) : null);
-                                                                    $shareUrl = (!empty($reg->bukti_share_media_id) && $hasMediaRoute)
+                                                                        : null;
+                                                                    $shareUrl = $reg->bukti_share_media_id
                                                                         ? route('media.show', $reg->bukti_share_media_id)
-                                                                        : ($reg->bukti_share ? asset('storage/' . $reg->bukti_share) : null);
-                                                                    $komentarUrl = (!empty($reg->bukti_komentar_media_id) && $hasMediaRoute)
+                                                                        : null;
+                                                                    $komentarUrl = $reg->bukti_komentar_media_id
                                                                         ? route('media.show', $reg->bukti_komentar_media_id)
-                                                                        : ($reg->bukti_komentar ? asset('storage/' . $reg->bukti_komentar) : null);
+                                                                        : null;
                                                                 @endphp
                                                                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                                                                     <div>

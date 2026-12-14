@@ -102,17 +102,17 @@
                                         </td>
                                         <td class="p-5">
                                             <p class="text-slate-700">{{ $panitia->email }}</p>
-                                            <p class="text-xs text-slate-500 mt-0.5">{{ $panitia->profile->no_wa ?? '-' }}</p>
+                                            <p class="text-xs text-slate-500 mt-0.5">{{ \App\Support\DataMasker::mask($panitia->profile->no_wa ?? null) }}</p>
                                         </td>
                                         <td class="p-5">
                                             <div class="flex gap-4">
-                                                @if($panitia->dokumen_ktp)
-                                                    <button type="button" onclick="openModal('{{ asset('storage/' . $panitia->dokumen_ktp) }}')" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors">
+                                                @if($panitia->dokumen_ktp_media_id)
+                                                    <button type="button" onclick="openModal('{{ route('media.show', $panitia->dokumen_ktp_media_id) }}')" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors">
                                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg> Lihat KTP
                                                     </button>
                                                 @endif
-                                                @if($panitia->dokumen_legalitas)
-                                                    <button type="button" onclick="openModal('{{ asset('storage/' . $panitia->dokumen_legalitas) }}')" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors">
+                                                @if($panitia->dokumen_legalitas_media_id)
+                                                    <button type="button" onclick="openModal('{{ route('media.show', $panitia->dokumen_legalitas_media_id) }}')" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors">
                                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg> Lihat Surat
                                                     </button>
                                                 @endif
@@ -281,7 +281,6 @@
                 <div id="modalLoader" class="absolute inset-0 flex items-center justify-center bg-slate-50 z-10">
                     <div class="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
                 </div>
-                <img id="modalImage" src="" alt="Dokumen Verifikasi" class="max-w-full max-h-[70vh] rounded-xl shadow-sm hidden" onload="document.getElementById('modalLoader').classList.add('hidden')">
                 <iframe id="modalPdf" src="" class="w-full h-[70vh] rounded-xl border border-slate-200 hidden" onload="document.getElementById('modalLoader').classList.add('hidden')"></iframe>
             </div>
         </div>
@@ -290,17 +289,13 @@
     <script>
         function openModal(url) {
             const modal = document.getElementById('documentModal');
-            const img = document.getElementById('modalImage');
             const pdf = document.getElementById('modalPdf');
             const content = document.getElementById('modalContent');
             const loader = document.getElementById('modalLoader');
 
             loader.classList.remove('hidden');
-            if (url.toLowerCase().endsWith('.pdf')) {
-                img.classList.add('hidden'); pdf.classList.remove('hidden'); pdf.src = url;
-            } else {
-                pdf.classList.add('hidden'); img.classList.remove('hidden'); img.src = url;
-            }
+            pdf.classList.remove('hidden');
+            pdf.src = url;
             modal.classList.remove('hidden');
             setTimeout(() => { modal.classList.remove('opacity-0'); content.classList.remove('scale-95'); }, 10);
         }
@@ -312,7 +307,6 @@
             setTimeout(() => {
                 modal.classList.add('hidden');
                 document.getElementById('modalPdf').src = '';
-                document.getElementById('modalImage').src = '';
             }, 300);
         }
 

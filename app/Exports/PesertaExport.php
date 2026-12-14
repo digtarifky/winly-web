@@ -57,7 +57,7 @@ class PesertaExport implements FromCollection, WithHeadings, WithMapping, Should
         return [
             $this->rowNumber,
             $registration->user->profile->nama_lengkap ?? '-',
-            $registration->user->profile->no_wa ?? '-',
+            \App\Support\DataMasker::mask($registration->user->profile->no_wa ?? null),
             $registration->user->profile->asal_instansi ?? '-',
             $registration->field->competition->judul_lomba ?? '-',
             $registration->field->nama_bidang ?? 'Umum',

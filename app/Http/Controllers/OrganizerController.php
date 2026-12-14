@@ -9,6 +9,7 @@ use App\Models\CompetitionField;
 use App\Models\PaymentTransaction;
 use App\Models\Registration;
 use App\Models\User;
+use App\Services\MediaService;
 use App\Services\XenditPaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 
 class OrganizerController extends Controller
@@ -213,7 +215,7 @@ class OrganizerController extends Controller
     }
 
     // 3. Memproses Data dari Form Tambah Lomba
-    public function store(Request $request)
+    public function store(Request $request, MediaService $mediaService)
     {   
         if (Auth::user()->status_verifikasi !== 'verified') {
             return redirect()->route('penyelenggara.manajemen')
@@ -232,7 +234,7 @@ class OrganizerController extends Controller
             'kuota_peserta' => 'required|integer|min:1',
 
             'link_panduan' => 'nullable|url',
-            'poster' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'poster' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
             'benefits' => 'nullable|array',
 
             'bidang' => 'required|array|min:1',
@@ -246,16 +248,15 @@ class OrganizerController extends Controller
             /** @var User $user */
             $user = Auth::user();
 
-            $posterPath = null;
+            $posterMediaId = null;
             if ($request->hasFile('poster')) {
-                $dir = public_path('uploads/posters');
-                if (!file_exists($dir)) {
-                    mkdir($dir, 0777, true);
-                }
-                $file = $request->file('poster');
-                $filename = time() . '_' . $file->getClientOriginalName();
-                $file->move($dir, $filename);
-                $posterPath = 'uploads/posters/' . $filename;
+                $posterMediaId = $mediaService->upload(
+                    $request->file('poster'),
+                    MediaService::IMAGE_MIMES,
+                    false,
+                    (int) $user->id,
+                    'poster'
+                )->id;
             }
 
             $status = 'draf';
@@ -279,7 +280,8 @@ class OrganizerController extends Controller
                 'kategori' => $request->kategori,
                 'tingkat_sekolah' => $request->tingkat_sekolah,
                 'deskripsi' => $request->deskripsi ?? 'Deskripsi belum tersedia.',
-                'poster' => $posterPath,
+                'poster' => null,
+                'poster_media_id' => $posterMediaId,
                 'tanggal_pelaksanaan' => $request->tanggal_pelaksanaan,
 
                 'tgl_buka_pendaftaran' => $request->tgl_buka_pendaftaran,
@@ -311,6 +313,9 @@ class OrganizerController extends Controller
             }
 
             return redirect()->route('penyelenggara.dashboard')->with('success', 'Lomba berhasil diterbitkan!');
+        } catch (ValidationException $e) {
+            DB::rollback();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollback();
             report($e);
@@ -326,7 +331,7 @@ class OrganizerController extends Controller
     }
 
     // 5. Memproses Data Update
-    public function update(Request $request, $id)
+    public function update(Request $request, $id, MediaService $mediaService)
     {
         $lomba = Competition::where('user_id', Auth::id())->findOrFail($id);
 
@@ -339,7 +344,7 @@ class OrganizerController extends Controller
             'kuota_peserta' => 'required|integer|min:1',
 
             'link_panduan' => 'nullable|url',
-            'poster' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'poster' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
             'benefits' => 'nullable|array',
 
             'bidang' => 'required|array|min:1',
@@ -351,8 +356,16 @@ class OrganizerController extends Controller
         DB::beginTransaction();
         try {
             if ($request->hasFile('poster')) {
-                $posterPath = $request->file('poster')->store('posters', 'public');
-                $lomba->poster = $posterPath;
+                $newPoster = $mediaService->upload(
+                    $request->file('poster'),
+                    MediaService::IMAGE_MIMES,
+                    false,
+                    (int) Auth::id(),
+                    'poster'
+                );
+                $mediaService->delete($lomba->poster_media_id);
+                $lomba->poster = null;
+                $lomba->poster_media_id = $newPoster->id;
             }
 
             $lomba->update([
@@ -394,6 +407,9 @@ class OrganizerController extends Controller
 
             DB::commit();
             return redirect()->route('penyelenggara.dashboard')->with('success', 'Data lomba berhasil diperbarui!');
+        } catch (ValidationException $e) {
+            DB::rollback();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollback();
             report($e);
@@ -402,13 +418,11 @@ class OrganizerController extends Controller
     }
 
     // 6. Menghapus Lomba
-    public function destroy($id)
+    public function destroy($id, MediaService $mediaService)
     {
         $lomba = Competition::where('user_id', Auth::id())->findOrFail($id);
 
-        if ($lomba->poster && file_exists(public_path($lomba->poster))) {
-            unlink(public_path($lomba->poster));
-        }
+        $mediaService->delete($lomba->poster_media_id);
         
         $lomba->fields()->delete();
         $lomba->delete();

@@ -122,9 +122,7 @@
                         $priceText = 'Rp ' . number_format($minPrice, 0, ',', '.');
                     }
 
-                    $posterUrl = (!empty($lomba->poster_media_id) && \Illuminate\Support\Facades\Route::has('media.show'))
-                        ? route('media.show', $lomba->poster_media_id)
-                        : ($lomba->poster ? asset('storage/' . $lomba->poster) : 'https://via.placeholder.com/400x500?text=Poster');
+                    $posterUrl = $lomba->posterUrl() ?? 'https://via.placeholder.com/400x500?text=Poster';
                 @endphp
 
                 <div class="bg-white rounded-[24px] border border-slate-100 shadow-xl shadow-slate-200/50 flex flex-col relative z-0 overflow-hidden transition-all duration-300">

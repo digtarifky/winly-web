@@ -5,23 +5,25 @@ namespace App\Http\Controllers;
 use App\Models\CompetitionField;
 use App\Models\PaymentTransaction;
 use App\Models\Registration;
+use App\Services\MediaService;
 use App\Services\XenditPaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class RegistrationController extends Controller
 {
     // 1. Memproses Pendaftaran
-    public function store(Request $request)
+    public function store(Request $request, MediaService $mediaService)
     {
         // 1. Validasi data dasar yang dikirim dari form (abaikan input price/amount dari client)
         $request->validate([
             'field_id' => 'required|exists:competition_fields,id',
             'jalur' => 'required|in:gratis,berbayar',
-            'bukti_follow' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
-            'bukti_share' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
-            'bukti_komentar' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'bukti_follow' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
+            'bukti_share' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
+            'bukti_komentar' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
         ]);
 
         // 2. Ambil data bidang langsung dari database (server-side source of truth)
@@ -41,9 +43,9 @@ class RegistrationController extends Controller
         // Jika jalur gratis pada bidang yang mensyaratkan bukti, pastikan file diunggah
         if ($jalurSah === 'gratis' && $request->jalur === 'gratis') {
             $request->validate([
-                'bukti_follow' => 'required|image|mimes:jpeg,png,jpg|max:2048',
-                'bukti_share' => 'required|image|mimes:jpeg,png,jpg|max:2048',
-                'bukti_komentar' => 'required|image|mimes:jpeg,png,jpg|max:2048',
+                'bukti_follow' => 'required|image|mimes:jpeg,jpg,png,webp|max:2048',
+                'bukti_share' => 'required|image|mimes:jpeg,jpg,png,webp|max:2048',
+                'bukti_komentar' => 'required|image|mimes:jpeg,jpg,png,webp|max:2048',
             ]);
         }
 
@@ -62,36 +64,67 @@ class RegistrationController extends Controller
             }
         }
 
-        // 5. Simpan gambar bukti (Berlaku untuk jalur gratis)
-        $pathFollow = $request->hasFile('bukti_follow') ? $request->file('bukti_follow')->store('bukti_pendaftaran', 'public') : null;
-        $pathShare = $request->hasFile('bukti_share') ? $request->file('bukti_share')->store('bukti_pendaftaran', 'public') : null;
-        $pathKomentar = $request->hasFile('bukti_komentar') ? $request->file('bukti_komentar')->store('bukti_pendaftaran', 'public') : null;
-
         // Untuk lomba benar-benar GRATIS (harga == 0) tanpa jalur berbayar, proses langsung tanpa Xendit
         $statusPendaftaranBaru = $jalurSah === 'gratis' ? 'menunggu_verifikasi' : 'menunggu';
 
-        // 6. Simpan / Update data pendaftaran
-        if ($pendaftaranLama) {
-            $pendaftaranLama->update([
-                'jalur_pendaftaran' => $jalurSah,
-                'bukti_follow' => $pathFollow ?? $pendaftaranLama->bukti_follow,
-                'bukti_share' => $pathShare ?? $pendaftaranLama->bukti_share,
-                'bukti_komentar' => $pathKomentar ?? $pendaftaranLama->bukti_komentar,
-                'status_pembayaran' => $statusPendaftaranBaru,
-            ]);
-            $registration = $pendaftaranLama;
-        } else {
-            $registration = Registration::create([
+        // 5-6. Simpan bukti dan pendaftaran atomik agar tidak meninggalkan media yatim.
+        $registration = DB::transaction(function () use (
+            $request,
+            $mediaService,
+            $pendaftaranLama,
+            $bidang,
+            $jalurSah,
+            $statusPendaftaranBaru
+        ) {
+            $proofMedia = [];
+            foreach ([
+                'bukti_follow' => 'bukti_follow_media_id',
+                'bukti_share' => 'bukti_share_media_id',
+                'bukti_komentar' => 'bukti_komentar_media_id',
+            ] as $inputName => $mediaColumn) {
+                if ($request->hasFile($inputName)) {
+                    $proofMedia[$inputName] = $mediaService->upload(
+                        $request->file($inputName),
+                        MediaService::IMAGE_MIMES,
+                        true,
+                        (int) Auth::id(),
+                        $inputName
+                    )->id;
+                    $mediaService->delete($pendaftaranLama?->{$mediaColumn});
+                } else {
+                    $proofMedia[$inputName] = $pendaftaranLama?->{$mediaColumn};
+                }
+            }
+
+            if ($pendaftaranLama) {
+                $pendaftaranLama->update([
+                    'jalur_pendaftaran' => $jalurSah,
+                    'bukti_follow' => $request->hasFile('bukti_follow') ? null : $pendaftaranLama->bukti_follow,
+                    'bukti_share' => $request->hasFile('bukti_share') ? null : $pendaftaranLama->bukti_share,
+                    'bukti_komentar' => $request->hasFile('bukti_komentar') ? null : $pendaftaranLama->bukti_komentar,
+                    'bukti_follow_media_id' => $proofMedia['bukti_follow'],
+                    'bukti_share_media_id' => $proofMedia['bukti_share'],
+                    'bukti_komentar_media_id' => $proofMedia['bukti_komentar'],
+                    'status_pembayaran' => $statusPendaftaranBaru,
+                ]);
+
+                return $pendaftaranLama;
+            }
+
+            return Registration::create([
                 'user_id' => Auth::id(),
                 'competition_id' => $bidang->competition_id,
                 'competition_field_id' => $bidang->id,
                 'jalur_pendaftaran' => $jalurSah,
-                'bukti_follow' => $pathFollow,
-                'bukti_share' => $pathShare,
-                'bukti_komentar' => $pathKomentar,
+                'bukti_follow' => null,
+                'bukti_share' => null,
+                'bukti_komentar' => null,
+                'bukti_follow_media_id' => $proofMedia['bukti_follow'],
+                'bukti_share_media_id' => $proofMedia['bukti_share'],
+                'bukti_komentar_media_id' => $proofMedia['bukti_komentar'],
                 'status_pembayaran' => $statusPendaftaranBaru,
             ]);
-        }
+        });
 
         // 7. Redirect berdasarkan jalur (gratis langsung selesai tanpa Xendit; berbayar ke halaman pembayaran Xendit)
         if ($jalurSah === 'gratis' || $hargaDb <= 0) {

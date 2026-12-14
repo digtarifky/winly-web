@@ -10,7 +10,7 @@ use Illuminate\Notifications\Notifiable;
 use App\Models\PesertaProfile;
 use App\Models\Competition;
 
-#[Fillable(['name', 'email', 'password', 'google_id', 'role', 'status_verifikasi', 'dokumen_ktp', 'dokumen_legalitas'])]
+#[Fillable(['name', 'email', 'password', 'google_id', 'role', 'status_verifikasi', 'dokumen_ktp', 'dokumen_legalitas', 'dokumen_ktp_media_id', 'dokumen_legalitas_media_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

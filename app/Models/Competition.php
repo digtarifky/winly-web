@@ -19,6 +19,7 @@ class Competition extends Model
         'tingkat_sekolah',
         'deskripsi',
         'poster',
+        'poster_media_id',
         'tanggal_pelaksanaan',
         'tgl_buka_pendaftaran',
         'tgl_tutup_pendaftaran',
@@ -39,6 +40,23 @@ class Competition extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function posterUrl(): ?string
+    {
+        if ($this->poster_media_id) {
+            return route('media.show', $this->poster_media_id);
+        }
+
+        if (
+            is_string($this->poster)
+            && filter_var($this->poster, FILTER_VALIDATE_URL)
+            && parse_url($this->poster, PHP_URL_SCHEME) === 'https'
+        ) {
+            return $this->poster;
+        }
+
+        return null;
     }
 
     // =======================================================

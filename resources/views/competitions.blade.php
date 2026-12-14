@@ -190,7 +190,7 @@
                                 class="lomba-card bg-white rounded-[24px] border border-slate-100 shadow-xl shadow-slate-200/50 flex flex-col group hover:-translate-y-1 transition-all duration-300 relative z-0">
 
                                 <div class="relative w-full aspect-[1/1] bg-red-100 rounded-t-[24px] overflow-hidden">
-                                    <img src="{{ $lomba->poster ? asset('storage/' . $lomba->poster) : 'https://via.placeholder.com/400x500?text=Poster' }}"
+                                    <img src="{{ $lomba->posterUrl() ?? 'https://via.placeholder.com/400x500?text=Poster' }}"
                                         alt="Poster Lomba"
                                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                                     <div class="absolute top-4 right-4 flex gap-1.5">
@@ -539,25 +539,25 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div><label class="block text-xs font-bold text-slate-700 mb-1.5">1. Bukti Follow IG
                                         <span class="text-red-500">*</span></label><input type="file"
-                                        name="bukti_follow" :required="price === 'Gratis'"
+                                        name="bukti_follow" accept="image/jpeg,image/png,image/webp" :required="price === 'Gratis'"
                                         accept=".jpg,.jpeg,.png,.pdf"
                                         class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
                                 </div>
                                 <div><label class="block text-xs font-bold text-slate-700 mb-1.5">2. Bukti Share Poster
                                         <span class="text-red-500">*</span></label><input type="file"
-                                        name="bukti_share" :required="price === 'Gratis'"
+                                        name="bukti_share" accept="image/jpeg,image/png,image/webp" :required="price === 'Gratis'"
                                         accept=".jpg,.jpeg,.png,.pdf"
                                         class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
                                 </div>
                                 <div class="md:col-span-2"><label
                                         class="block text-xs font-bold text-slate-700 mb-1.5">3. Bukti Tag/Komen di
                                         Postingan <span class="text-red-500">*</span></label><input type="file"
-                                        name="bukti_komentar" :required="price === 'Gratis'"
+                                        name="bukti_komentar" accept="image/jpeg,image/png,image/webp" :required="price === 'Gratis'"
                                         accept=".jpg,.jpeg,.png,.pdf"
                                         class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
                                 </div>
                             </div>
-                            <p class="text-[11px] text-slate-400 mt-1">*Format file wajib JPG, PNG, atau PDF (Maks. 2MB
+                            <p class="text-[11px] text-slate-400 mt-1">*Format file wajib JPG, PNG, atau WEBP (Maks. 2MB
                                 per file).</p>
                         </div>
                     </div>

@@ -54,7 +54,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Upload Poster (Opsional)</label>
-                            <input type="file" name="poster" accept="image/*" @change="handlePoster"
+                            <input type="file" name="poster" accept="image/jpeg,image/png,image/webp" @change="handlePoster"
                                 class="w-full text-sm text-slate-500 border border-slate-200 rounded-xl p-2.5 bg-slate-50 focus:ring-blue-500">
                             <p class="text-[10px] text-slate-400 mt-1">*Abaikan jika tidak ingin mengubah poster</p>
                         </div>
@@ -454,7 +454,7 @@
                 judul: @json($lomba->judul_lomba),
                 tanggal: @json($lomba->tanggal_pelaksanaan),
                 gdrive: @json($lomba->link_panduan ?? ''),
-                posterPreview: @json($lomba->poster ? asset('storage/' . $lomba->poster) : null),
+                posterPreview: @json($lomba->posterUrl()),
                 tingkat: @json($tingkatData),
                 benefits: @json($benefitsData),
                 bidangs: @json($bidangsData),
