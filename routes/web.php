@@ -29,7 +29,7 @@ Route::get('/media/{mediaFile}', [MediaController::class, 'show'])->name('media.
 // ==========================================
 // WEBHOOK PEMBAYARAN XENDIT (Server-to-Server, CSRF dikecualikan di bootstrap/app.php)
 // ==========================================
-Route::post('/webhooks/xendit', [XenditWebhookController::class, 'handle'])->name('webhooks.xendit');
+Route::post('/webhooks/xendit', [XenditWebhookController::class, 'handle'])->name('webhooks.xendit')->middleware('throttle:60,1');
 
 // ==========================================
 // AREA GUEST (Hanya untuk yang BELUM login)
