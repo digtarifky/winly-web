@@ -108,6 +108,13 @@
             </p>
         </div>
 
+        @if ($errors->has('db'))
+            <div
+                class="mb-8 bg-red-50 border border-red-200 text-red-600 px-6 py-4 rounded-xl font-bold text-sm shadow-sm text-center">
+                ⚠️ {{ $errors->first('db') }}
+            </div>
+        @endif
+
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
 
             @forelse($latestCompetitions as $lomba)
