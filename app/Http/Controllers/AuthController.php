@@ -98,11 +98,13 @@ class AuthController extends Controller
             Auth::login($existingUser, true);
             $request->session()->regenerate();
 
-            if ($existingUser->role === 'penyelenggara') {
-                return redirect()->route('penyelenggara.dashboard')->with('success', 'Selamat datang kembali!');
+            if ($existingUser->role === 'admin') {
+                return redirect()->route('admin.dashboard')->with('success', 'Selamat datang kembali, Admin!');
+            } elseif ($existingUser->role === 'penyelenggara') {
+                return redirect()->route('penyelenggara.dashboard')->with('success', 'Selamat datang kembali, Penyelenggara!');
             }
 
-            return redirect()->route('dashboard')->with('success', 'Selamat datang kembali!');
+            return redirect()->route('dashboard')->with('success', 'Selamat datang kembali, Peserta!');
         }
 
         try {
