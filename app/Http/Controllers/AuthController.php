@@ -8,6 +8,7 @@ use App\Models\PesertaProfile;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
+use App\Support\SecurityLog;
 
 class AuthController extends Controller
 {
@@ -29,6 +30,7 @@ class AuthController extends Controller
         try {
             $googleUser = Socialite::driver('google')->user();
         } catch (InvalidStateException $e) {
+             SecurityLog::googleLoginFailed($request, 'state OAuth tidak valid');
             return redirect()->route('auth')->withErrors([
                 'google' => 'Verifikasi Google gagal. Silakan coba lagi.',
             ]);
@@ -71,13 +73,17 @@ class AuthController extends Controller
         return redirect()->route('dashboard');
     }
 
-    // 4. Pemilihan role setelah signup Google (user baru)
+        // 4. Pemilihan role setelah signup Google (user baru)
     public function googleSelectRole(Request $request)
     {
         $googleData = session('google_user_data');
 
         if (!$googleData) {
             return redirect()->route('auth');
+        }
+
+        if (!in_array($request->input('role'), ['peserta', 'penyelenggara'], true)) {
+            SecurityLog::googleLoginFailed($request, 'role tidak valid saat pemilihan role');
         }
 
         $request->validate([

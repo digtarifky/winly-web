@@ -105,12 +105,14 @@ Route::middleware('auth')->group(function () {
         
     })->name('dashboard')->middleware('role.peserta');
 
-    // Profil (Peserta dan Penyelenggara)
+        // Profil (Peserta dan Penyelenggara — admin tidak memakai halaman ini)
+    Route::middleware('role:peserta,penyelenggara')->group(function () {
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    });
     Route::get('/pesanan', [ProfileController::class, 'pesanan'])->name('pesanan')->middleware('role.peserta');
     Route::post('/lomba/{id}/bookmark', [ProfileController::class, 'toggleBookmark'])->name('bookmark.toggle')->middleware('role.peserta');
-    
+
     // Pendaftaran & Pembayaran Xendit (Peserta)
     Route::post('/registrations/store', [RegistrationController::class, 'store'])->name('registrations.store')->middleware('role.peserta');
     Route::get('/peserta/pembayaran/{id}', [RegistrationController::class, 'payment'])->name('peserta.payment')->middleware('role.peserta');
@@ -132,7 +134,7 @@ Route::prefix('penyelenggara')->name('penyelenggara.')->middleware(['auth', 'rol
     
     Route::get('/dashboard', [OrganizerController::class, 'index'])->name('dashboard');
     Route::get('/manajemen', [OrganizerController::class, 'manajemen'])->name('manajemen');
-    Route::get('/penyelenggara/statistik', [OrganizerController::class, 'statistik'])->name('statistik');
+    Route::get('/statistik', [OrganizerController::class, 'statistik'])->name('statistik');
     
     // Manajemen Lomba
     Route::get('/buat-lomba', [OrganizerController::class, 'create'])->name('create');

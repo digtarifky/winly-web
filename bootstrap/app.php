@@ -1,8 +1,11 @@
 <?php
 
+use App\Support\SecurityLog;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Http\Request;
 
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -14,9 +17,15 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
 
         $middleware->alias([
+            'role' => \App\Http\Middleware\EnsureHasRole::class,
             'role.peserta' => \App\Http\Middleware\EnsureIsPeserta::class,
             'role.penyelenggara' => \App\Http\Middleware\EnsureIsPenyelenggara::class,
             'role.admin' => \App\Http\Middleware\EnsureIsAdmin::class,
+        ]);
+
+        // Security headers untuk semua response web.
+        $middleware->web(append: [
+            \App\Http\Middleware\SecurityHeaders::class,
         ]);
 
         $middleware->replace(
@@ -29,7 +38,11 @@ $app = Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Catat request yang kena rate limit (HTTP 429) ke log keamanan.
+        // Callback tidak mengembalikan response, jadi tampilan 429 bawaan Laravel tetap dipakai.
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            SecurityLog::throttled($request);
+        });
     })->create();
 
 if (isset($_ENV['VERCEL']) || getenv('VERCEL')) {
