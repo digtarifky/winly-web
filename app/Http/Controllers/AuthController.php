@@ -137,9 +137,10 @@ class AuthController extends Controller
                 'name' => $googleData['name'],
                 'email' => $googleData['email'],
                 'google_id' => $googleData['google_id'],
-                'role' => $request->role,
                 'password' => null,
             ]);
+            $user->role = $request->input('role');
+            $user->save();
 
             if ($request->role === 'peserta') {
                 PesertaProfile::create([
@@ -148,6 +149,7 @@ class AuthController extends Controller
                 ]);
             }
         } catch (\Exception $e) {
+            report($e);
             return back()->withErrors(['google' => 'Gagal membuat akun.'])->withInput();
         }
 

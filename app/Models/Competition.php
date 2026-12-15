@@ -26,7 +26,6 @@ class Competition extends Model
         'status',
         'tingkat_lomba',
         'link_panduan',
-        'status',
         'benefits',
         'kuota_peserta',
         'is_pendaftaran_tutup',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Models\Competition;
 use App\Models\User;
 use App\Services\MediaService;
 
@@ -34,7 +35,7 @@ class ProfileController extends Controller
         // 1. Validasi Dasar
         $rules = [
             'nama_lengkap' => 'required|string|max:255',
-            'no_wa' => 'required|string|max:20',
+            'no_wa' => ['required', 'string', 'max:20', 'regex:/^(?:\+62|62|0)8[1-9][0-9]{6,11}$/'],
             'asal_instansi' => 'required|string|max:255',
         ];
 
@@ -114,7 +115,16 @@ class ProfileController extends Controller
     public function toggleBookmark($id)
     {
         $user = User::find(Auth::id());
-        $user->bookmarkedCompetitions()->toggle($id);
+        $competition = Competition::findOrFail($id);
+
+        if (
+            $competition->status !== 'aktif'
+            && ! $user->bookmarkedCompetitions()->whereKey($competition->id)->exists()
+        ) {
+            abort(404);
+        }
+
+        $user->bookmarkedCompetitions()->toggle($competition->id);
 
         return back()->with('success', 'Daftar simpanan lomba berhasil diperbarui!');
     }

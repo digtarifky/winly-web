@@ -82,11 +82,9 @@ class AdminController extends Controller
             'status' => 'required|in:verified,rejected'
         ]);
 
-        $panitia = User::findOrFail($id);
-        
-        $panitia->update([
-            'status_verifikasi' => $request->status
-        ]);
+        $panitia = User::where('role', 'penyelenggara')->findOrFail($id);
+        $panitia->status_verifikasi = $request->status;
+        $panitia->save();
 
         $pesan = $request->status === 'verified' 
             ? 'Akun panitia berhasil disetujui dan diverifikasi!' 
