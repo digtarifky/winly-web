@@ -24,37 +24,16 @@ class OrganizerController extends Controller
 {
     // Fungsi untuk Download Excel
     public function exportExcel()
-{
-    $user = Auth::user();
-    $namaFile = 'data-peserta-' . now()->format('Y-m-d') . '.csv';
+    {
+        $user = Auth::user();
+        $namaFile = 'data-peserta-'.now()->format('Y-m-d').'.csv';
 
-    // Ambil data peserta sesuai lomba milik $user->id
-    $registrations = Registration::with(['user', 'field.competition'])
-        ->whereHas('field.competition', fn ($q) => $q->where('user_id', $user->id))
-        ->get();
-
-    return response()->streamDownload(function () use ($registrations) {
-        $handle = fopen('php://output', 'w');
-        // Tambahkan UTF-8 BOM agar Microsoft Excel langsung membaca kolom & karakter dengan rapi
-        fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
-
-        fputcsv($handle, ['No', 'Nama Peserta', 'Email', 'Lomba', 'Status Pembayaran']);
-
-        foreach ($registrations as $index => $reg) {
-            fputcsv($handle, [
-                $index + 1,
-                $reg->user->name ?? '-',
-                $reg->user->email ?? '-',
-                $reg->field->competition->title ?? '-',
-                $reg->status_pembayaran ?? '-',
-            ]);
-        }
-
-        fclose($handle);
-    }, $namaFile, [
-        'Content-Type' => 'text/csv; charset=UTF-8',
-    ]);
-}
+        return Excel::download(
+            new PesertaExport($user->id),
+            $namaFile,
+            \Maatwebsite\Excel\Excel::CSV
+        );
+    }
 
     // 1. Menampilkan Dashboard Penyelenggara (Dioptimasi: 1 kueri agregasi PostgreSQL + lazy short-circuit)
     public function index(Request $request)

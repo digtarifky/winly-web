@@ -540,20 +540,17 @@
                                 <div><label class="block text-xs font-bold text-slate-700 mb-1.5">1. Bukti Follow IG
                                         <span class="text-red-500">*</span></label><input type="file"
                                         name="bukti_follow" accept="image/jpeg,image/png,image/webp" :required="price === 'Gratis'"
-                                        accept=".jpg,.jpeg,.png,.pdf"
                                         class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
                                 </div>
                                 <div><label class="block text-xs font-bold text-slate-700 mb-1.5">2. Bukti Share Poster
                                         <span class="text-red-500">*</span></label><input type="file"
                                         name="bukti_share" accept="image/jpeg,image/png,image/webp" :required="price === 'Gratis'"
-                                        accept=".jpg,.jpeg,.png,.pdf"
                                         class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
                                 </div>
                                 <div class="md:col-span-2"><label
                                         class="block text-xs font-bold text-slate-700 mb-1.5">3. Bukti Tag/Komen di
                                         Postingan <span class="text-red-500">*</span></label><input type="file"
                                         name="bukti_komentar" accept="image/jpeg,image/png,image/webp" :required="price === 'Gratis'"
-                                        accept=".jpg,.jpeg,.png,.pdf"
                                         class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
                                 </div>
                             </div>

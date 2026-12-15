@@ -102,12 +102,15 @@ class MediaService
         $containsActiveContent = stripos($binary, '<?php') !== false
             || strpos($binary, '<?=') !== false
             || stripos($binary, '<script') !== false;
+        $containsPdfActiveContent = $mimeType === 'application/pdf'
+            && preg_match('/\/(?:JavaScript|JS|OpenAction|AA|Launch|SubmitForm|ImportData)\b/i', $binary) === 1;
 
         if (
             ! in_array($mimeType, $allowedMimes, true)
             || ! $validExtension
             || strlen($binary) > self::MAX_FILE_SIZE
             || $containsActiveContent
+            || $containsPdfActiveContent
             || (in_array($mimeType, self::IMAGE_MIMES, true) && ! $validImage)
             || ($mimeType === 'application/pdf' && ! $validPdf)
         ) {

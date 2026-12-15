@@ -34,4 +34,35 @@ class DataMasker
             .str_repeat('*', max(4, $length - 8))
             .substr($number, -4);
     }
+
+    public static function maskEmail(?string $email): string
+    {
+        if ($email === null || $email === '') {
+            return '-';
+        }
+
+        $atPosition = strrpos($email, '@');
+
+        if ($atPosition === false) {
+            return '***';
+        }
+
+        $localPart = substr($email, 0, $atPosition);
+        $domain = substr($email, $atPosition);
+
+        return substr($localPart, 0, 1)
+            .str_repeat('*', max(3, strlen($localPart) - 1))
+            .$domain;
+    }
+
+    public static function sanitizeSpreadsheetCell(?string $value): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+
+        return preg_match('/^[=+\-@\t\r\n]/', $value) === 1
+            ? "'".$value
+            : $value;
+    }
 }

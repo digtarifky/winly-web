@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Models\Registration;
 use App\Models\Competition;
+use App\Support\DataMasker;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
@@ -40,6 +41,7 @@ class PesertaExport implements FromCollection, WithHeadings, WithMapping, Should
         return [
             'No',
             'Nama Lengkap',
+            'Email',
             'No. WhatsApp',
             'Asal Instansi',
             'Nama Lomba',
@@ -56,13 +58,14 @@ class PesertaExport implements FromCollection, WithHeadings, WithMapping, Should
 
         return [
             $this->rowNumber,
-            $registration->user->profile->nama_lengkap ?? '-',
-            \App\Support\DataMasker::mask($registration->user->profile->no_wa ?? null),
-            $registration->user->profile->asal_instansi ?? '-',
-            $registration->field->competition->judul_lomba ?? '-',
-            $registration->field->nama_bidang ?? 'Umum',
-            strtoupper($registration->jalur),
-            $registration->created_at->format('d-m-Y H:i'),
+            DataMasker::sanitizeSpreadsheetCell($registration->user->profile->nama_lengkap ?? null),
+            DataMasker::sanitizeSpreadsheetCell(DataMasker::maskEmail($registration->user->email ?? null)),
+            DataMasker::sanitizeSpreadsheetCell(DataMasker::mask($registration->user->profile->no_wa ?? null)),
+            DataMasker::sanitizeSpreadsheetCell($registration->user->profile->asal_instansi ?? null),
+            DataMasker::sanitizeSpreadsheetCell($registration->field->competition->judul_lomba ?? null),
+            DataMasker::sanitizeSpreadsheetCell($registration->field->nama_bidang ?? 'Umum'),
+            DataMasker::sanitizeSpreadsheetCell(strtoupper($registration->jalur_pendaftaran ?? '-')),
+            DataMasker::sanitizeSpreadsheetCell($registration->created_at->format('d-m-Y H:i')),
         ];
     }
 }
