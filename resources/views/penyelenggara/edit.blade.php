@@ -235,13 +235,13 @@
                             Tambah Bidang</button>
                     </div>
 
-                    <template x-for="(item, index) in bidangs" :key="item.id">
+                    <template x-for="(item, index) in bidangs" :key="item.key">
                         <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 relative group">
 
                             <input type="hidden" :name="`bidang[${index}][id]`" x-model="item.id"
-                                x-show="item.id.toString().length < 10">
+                                x-show="item.persisted" :disabled="!item.persisted">
 
-                            <button type="button" @click="removeBidang(item.id)" x-show="bidangs.length > 1"
+                            <button type="button" @click="removeBidang(item.key)" x-show="bidangs.length > 1"
                                 class="absolute -top-2 -right-2 bg-red-100 text-red-600 rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity">&times;</button>
 
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -425,6 +425,8 @@
             ->map(function ($field) {
                 return [
                     'id' => $field->id,
+                    'key' => $field->id,
+                    'persisted' => true,
                     'nama' => $field->nama_bidang,
                     'harga' => $field->harga,
                     'wa' => $field->link_wa,
@@ -460,17 +462,20 @@
                 bidangs: @json($bidangsData),
 
                 addBidang() {
+                    const key = Date.now();
                     this.bidangs.push({
-                        id: Date.now(),
+                        id: null,
+                        key,
+                        persisted: false,
                         nama: '',
                         harga: '',
                         wa: ''
                     });
                 },
 
-                removeBidang(idToRemove) {
+                removeBidang(keyToRemove) {
                     if (this.bidangs.length > 1) {
-                        this.bidangs = this.bidangs.filter(b => b.id !== idToRemove);
+                        this.bidangs = this.bidangs.filter(b => b.key !== keyToRemove);
                     }
                 },
 

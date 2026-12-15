@@ -9,7 +9,13 @@ class CompetitionField extends Model
 {
     use HasFactory;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'competition_id',
+        'nama_bidang',
+        'tipe_pendaftaran',
+        'harga',
+        'link_wa',
+    ];
 
     // 1. Relasi Balik ke Competition (Bidang ini milik lomba mana?)
     public function competition()

@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 use Carbon\Carbon;
 
 class OrganizerController extends Controller
@@ -212,14 +213,16 @@ class OrganizerController extends Controller
             'tgl_tutup_pendaftaran' => 'required|date|after_or_equal:tgl_buka_pendaftaran',
             'kuota_peserta' => 'required|integer|min:1',
 
-            'link_panduan' => 'nullable|url',
+            'deskripsi' => 'nullable|string|max:5000',
+            'link_panduan' => 'nullable|url:http,https|max:500',
             'poster' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
             'benefits' => 'nullable|array',
+            'benefits.*' => 'string|max:255',
 
             'bidang' => 'required|array|min:1',
-            'bidang.*.nama_bidang' => 'required|string',
+            'bidang.*.nama_bidang' => 'required|string|max:255',
             'bidang.*.harga' => 'required|numeric|min:0',
-            'bidang.*.link_wa' => 'required|url',
+            'bidang.*.link_wa' => 'required|url:http,https|max:500',
         ]);
 
         DB::beginTransaction();
@@ -316,20 +319,28 @@ class OrganizerController extends Controller
 
         $request->validate([
             'judul_lomba' => 'required|string|max:255',
+            'kategori' => 'required|string|in:akademik,teknologi_it,ekonomi_bisnis,karya_tulis,seni_desain,kesehatan,soshum_hukum',
+            'tingkat_sekolah' => 'required|string|in:sd,smp,sma,mahasiswa',
+            'deskripsi' => 'sometimes|nullable|string|max:5000',
             'tanggal_pelaksanaan' => 'required|date',
 
             'tgl_buka_pendaftaran' => 'required|date',
             'tgl_tutup_pendaftaran' => 'required|date|after_or_equal:tgl_buka_pendaftaran',
             'kuota_peserta' => 'required|integer|min:1',
 
-            'link_panduan' => 'nullable|url',
+            'link_panduan' => 'nullable|url:http,https|max:500',
             'poster' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
             'benefits' => 'nullable|array',
+            'benefits.*' => 'string|max:255',
 
             'bidang' => 'required|array|min:1',
-            'bidang.*.nama_bidang' => 'required|string',
+            'bidang.*.id' => [
+                'nullable',
+                Rule::exists('competition_fields', 'id')->where('competition_id', $lomba->id),
+            ],
+            'bidang.*.nama_bidang' => 'required|string|max:255',
             'bidang.*.harga' => 'required|numeric|min:0',
-            'bidang.*.link_wa' => 'required|url',
+            'bidang.*.link_wa' => 'required|url:http,https|max:500',
         ]);
 
         DB::beginTransaction();
@@ -351,6 +362,7 @@ class OrganizerController extends Controller
                 'judul_lomba' => $request->judul_lomba,
                 'kategori' => $request->kategori,
                 'tingkat_sekolah' => $request->tingkat_sekolah,
+                'deskripsi' => $request->input('deskripsi', $lomba->deskripsi),
                 'tanggal_pelaksanaan' => $request->tanggal_pelaksanaan,
 
                 'tgl_buka_pendaftaran' => $request->tgl_buka_pendaftaran,

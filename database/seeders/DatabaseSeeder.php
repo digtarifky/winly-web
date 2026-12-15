@@ -17,18 +17,20 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Admin POSI',
                 'password' => Hash::make('password'),
-                'role' => 'penyelenggara'
             ]
         );
+        $admin->role = 'penyelenggara';
+        $admin->save();
 
         $peserta = User::firstOrCreate(
             ['email' => 'peserta@winly.com'],
             [
                 'name' => 'Peserta Uji Coba',
                 'password' => Hash::make('password'),
-                'role' => 'peserta'
             ]
         );
+        $peserta->role = 'peserta';
+        $peserta->save();
 
         // 2. buat user admin
         $superAdmin = User::firstOrCreate(
@@ -36,9 +38,10 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Super Admin',
                 'password' => Hash::make('password'),
-                'role' => 'admin'
             ]
         );
+        $superAdmin->role = 'admin';
+        $superAdmin->save();
 
         // 4. Buat Lomba 1: PSN 2026 (Hanya Berbayar)
         $psn = Competition::create([

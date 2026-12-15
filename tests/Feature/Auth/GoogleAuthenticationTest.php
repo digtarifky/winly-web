@@ -75,6 +75,22 @@ class GoogleAuthenticationTest extends TestCase
         ])->assertSessionHasErrors('role');
     }
 
+    public function test_new_google_user_role_is_assigned_explicitly(): void
+    {
+        $this->withSession(['google_user_data' => [
+            'google_id' => 'google_new_role',
+            'name' => 'New Organizer',
+            'email' => 'organizer@example.com',
+        ]])->post('/auth/google/role', [
+            'role' => 'penyelenggara',
+        ])->assertRedirect(route('profile.index'));
+
+        $this->assertDatabaseHas('users', [
+            'google_id' => 'google_new_role',
+            'role' => 'penyelenggara',
+        ]);
+    }
+
     public function test_logout_redirects_to_home(): void
     {
         $user = User::factory()->create();

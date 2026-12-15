@@ -28,6 +28,29 @@ class RegistrationController extends Controller
 
         // 2. Ambil data bidang langsung dari database (server-side source of truth)
         $bidang = CompetitionField::with('competition')->findOrFail($request->field_id);
+        $competition = $bidang->competition;
+        $today = now()->toDateString();
+
+        if (
+            $competition->status !== 'aktif'
+            || $competition->is_pendaftaran_tutup
+            || ! $competition->tgl_buka_pendaftaran
+            || ! $competition->tgl_tutup_pendaftaran
+            || $today < $competition->tgl_buka_pendaftaran
+            || $today > $competition->tgl_tutup_pendaftaran
+        ) {
+            return back()->withErrors('Pendaftaran lomba sedang tidak tersedia.');
+        }
+
+        $kuota = (int) ($competition->kuota_peserta ?? 100);
+        $jumlahPendaftarAktif = $competition->registrations()
+            ->whereNotIn('status_pembayaran', ['gagal', 'ditolak', 'tolak'])
+            ->count();
+
+        if ($jumlahPendaftarAktif >= $kuota) {
+            return back()->withErrors('Kuota peserta lomba sudah penuh.');
+        }
+
         $hargaDb = (int) ($bidang->harga ?? 0);
 
         // Tentukan jalur yang sah berdasarkan konfigurasi database (anti tampering jalur/harga)
@@ -113,7 +136,6 @@ class RegistrationController extends Controller
 
             return Registration::create([
                 'user_id' => Auth::id(),
-                'competition_id' => $bidang->competition_id,
                 'competition_field_id' => $bidang->id,
                 'jalur_pendaftaran' => $jalurSah,
                 'bukti_follow' => null,

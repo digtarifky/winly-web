@@ -9,7 +9,20 @@ class Registration extends Model
 {
     use HasFactory;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'user_id',
+        'competition_field_id',
+        'jalur_pendaftaran',
+        'bukti_follow',
+        'bukti_share',
+        'bukti_komentar',
+        'status_pembayaran',
+        'snap_token',
+        'bukti_follow_media_id',
+        'bukti_share_media_id',
+        'bukti_komentar_media_id',
+        'payment_proof_media_id',
+    ];
 
     // 1. Relasi ke User (Siapa peserta yang mendaftar ini?)
     public function user()

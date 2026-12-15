@@ -233,7 +233,7 @@
                                                 class="absolute right-0 mt-2 w-40 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 z-30">
 
                                                 <a href="https://wa.me/?text=Halo!%20Cek%20lomba%20menarik%20ini%20di%20Winly:%20{{ urlencode($lomba->judul_lomba) }}%20-%20{{ url()->current() }}"
-                                                    target="_blank"
+                                                    target="_blank" rel="noopener noreferrer"
                                                     class="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-600 hover:text-green-600 hover:bg-green-50 transition-colors w-full text-left">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor"
                                                         viewBox="0 0 24 24">
@@ -348,7 +348,7 @@
 
                                     <div class="pt-5 border-t border-slate-100 flex items-center justify-between relative"
                                         x-data="{ showDropdown: false }">
-                                        <a href="{{ $lomba->link_panduan ?? '#' }}" target="_blank"
+                                        <a href="{{ $lomba->link_panduan ?? '#' }}" target="_blank" rel="noopener noreferrer"
                                             class="flex items-center gap-1.5 text-slate-400 hover:text-indigo-600 transition-colors font-bold text-xs">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor"
                                                 viewBox="0 0 24 24">
@@ -423,7 +423,13 @@
                                                                         }
                                                                     @endphp
                                                                     <button
-                                                                        @click="compName = '{{ addslashes($lomba->judul_lomba) }}'; bidang = '{{ addslashes($bidang->nama_bidang) }}'; price = '{{ $pText }}'; modalType = '{{ $mType }}'; activeTab = '{{ $aTab }}'; fieldId = '{{ $bidang->id }}'; showModal = true; showDropdown = false;"
+                                                                        data-comp-name="{{ $lomba->judul_lomba }}"
+                                                                        data-bidang-name="{{ $bidang->nama_bidang }}"
+                                                                        data-price="{{ $pText }}"
+                                                                        data-modal-type="{{ $mType }}"
+                                                                        data-active-tab="{{ $aTab }}"
+                                                                        data-field-id="{{ $bidang->id }}"
+                                                                        @click="compName = $el.dataset.compName; bidang = $el.dataset.bidangName; price = $el.dataset.price; modalType = $el.dataset.modalType; activeTab = $el.dataset.activeTab; fieldId = $el.dataset.fieldId; showModal = true; showDropdown = false;"
                                                                         class="block w-full flex justify-between items-center px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-{{ $color }}-50 hover:text-{{ $color }}-600 transition-colors border-t border-slate-50 first:border-t-0">
                                                                         <span>{{ $bidang->nama_bidang }}</span>
                                                                         <span
