@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Competition;
 use App\Models\CompetitionField;
 use App\Models\PaymentTransaction;
 use App\Models\Registration;
@@ -32,8 +33,8 @@ class RegistrationController extends Controller
         $today = now()->toDateString();
 
         if (
-            $competition->status !== 'aktif'
-            || $competition->is_pendaftaran_tutup
+            ! $competition
+            || ! Competition::visibleToParticipants()->whereKey($competition->id)->exists()
             || ! $competition->tgl_buka_pendaftaran
             || ! $competition->tgl_tutup_pendaftaran
             || $today < $competition->tgl_buka_pendaftaran

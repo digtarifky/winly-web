@@ -22,8 +22,10 @@ class ProfileController extends Controller
             return view('penyelenggara.profile', compact('user', 'profile'));
         }
 
-        // Jika peserta, arahkan ke halaman profil biasa
-        $bookmarkedCompetitions = $user->bookmarkedCompetitions;
+        // Jika peserta, arahkan ke halaman profil biasa (hanya lomba yang masih aktif & penyelenggaranya ada)
+        $bookmarkedCompetitions = $user->bookmarkedCompetitions()
+            ->visibleToParticipants()
+            ->get();
         return view('profile', compact('user', 'profile', 'bookmarkedCompetitions'));
     }
 
@@ -118,7 +120,7 @@ class ProfileController extends Controller
         $competition = Competition::findOrFail($id);
 
         if (
-            $competition->status !== 'aktif'
+            ! Competition::visibleToParticipants()->whereKey($competition->id)->exists()
             && ! $user->bookmarkedCompetitions()->whereKey($competition->id)->exists()
         ) {
             abort(404);
@@ -127,5 +129,70 @@ class ProfileController extends Controller
         $user->bookmarkedCompetitions()->toggle($competition->id);
 
         return back()->with('success', 'Daftar simpanan lomba berhasil diperbarui!');
+    }
+
+    /**
+     * Penghapusan akun pengguna (Peserta / Penyelenggara) dengan perlindungan data Pesanan & Xendit.
+     */
+    public function destroy(Request $request, MediaService $mediaService)
+    {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
+
+        if (! empty($user->password)) {
+            $request->validateWithBag('userDeletion', [
+                'password' => ['required', 'current_password'],
+            ]);
+        }
+
+        Auth::logout();
+
+        DB::transaction(function () use ($user, $mediaService): void {
+            if ($user->isPenyelenggara()) {
+                $competitions = $user->competitions()->get();
+
+                foreach ($competitions as $competition) {
+                    if ($competition->hasParticipantsOrPayments()) {
+                        // Lomba sudah punya peserta atau transaksi: tutup/arsipkan agar riwayat Pesanan & Xendit aman.
+                        $competition->archiveForDeletedOrganizer();
+                    } else {
+                        // Lomba kosong tanpa peserta/transaksi: hapus permanen beserta posternya agar tidak orphan.
+                        $competition->deleteWithPoster($mediaService);
+                    }
+                }
+            }
+
+            $docMediaIds = [
+                $user->dokumen_ktp_media_id,
+                $user->dokumen_legalitas_media_id,
+            ];
+
+            $hasPreservedHistory = $user->competitions()->exists()
+                || $user->registrations()->exists()
+                || $user->transactions()->exists()
+                || $user->paymentTransactions()->exists();
+
+            if ($hasPreservedHistory) {
+                // Soft-delete akun agar relasi FK Pesanan & payment_transactions tidak ikut ter-cascade hapus.
+                $user->google_id = null;
+                $user->remember_token = null;
+                $user->dokumen_ktp = null;
+                $user->dokumen_legalitas = null;
+                $user->dokumen_ktp_media_id = null;
+                $user->dokumen_legalitas_media_id = null;
+                $user->save();
+
+                $mediaService->deleteMany($docMediaIds);
+                $user->delete();
+            } else {
+                $mediaService->deleteMany($docMediaIds);
+                $user->forceDelete();
+            }
+        });
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/')->with('success', 'Akun Anda berhasil dihapus.');
     }
 }

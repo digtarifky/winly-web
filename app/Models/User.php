@@ -5,17 +5,38 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use App\Models\PesertaProfile;
 use App\Models\Competition;
+use App\Models\PaymentTransaction;
 
 #[Fillable(['name', 'email', 'password', 'google_id', 'dokumen_ktp', 'dokumen_legalitas', 'dokumen_ktp_media_id', 'dokumen_legalitas_media_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        // Safeguard: jika akun penyelenggara di-soft-delete langsung lewat Eloquent,
+        // pastikan seluruh lomba miliknya yang masih aktif segera ditutup dari katalog peserta.
+        static::deleting(function (User $user): void {
+            if (! $user->isForceDeleting() && $user->isPenyelenggara()) {
+                $user->competitions()
+                    ->where(function ($query): void {
+                        $query->where('status', '!=', 'tutup')
+                            ->orWhere('is_pendaftaran_tutup', false);
+                    })
+                    ->update([
+                        'status' => 'tutup',
+                        'is_pendaftaran_tutup' => true,
+                    ]);
+            }
+        });
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -49,6 +70,11 @@ class User extends Authenticatable
     public function transactions()
     {
         return $this->hasMany(Transaction::class);
+    }
+
+    public function paymentTransactions()
+    {
+        return $this->hasMany(PaymentTransaction::class);
     }
 
     public function certificates()

@@ -70,11 +70,10 @@ Route::middleware('auth')->group(function () {
         $hariIni = \Carbon\Carbon::now()->startOfDay();
         $batasH7 = $hariIni->copy()->addDays(7)->endOfDay();
 
-        // 1. Saring Lomba 
+        // 1. Saring Lomba (hanya lomba dengan penyelenggara aktif)
         $queryLombaBuka = \App\Models\Competition::with('fields')
             ->withCount('registrations')
-            ->where('status', 'aktif')
-            ->where('is_pendaftaran_tutup', false)
+            ->visibleToParticipants()
             ->where(function($query) use ($hariIni) {
                 $query->whereNull('tgl_tutup_pendaftaran')
                       ->orWhere('tgl_tutup_pendaftaran', '>=', $hariIni);
@@ -110,6 +109,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:peserta,penyelenggara')->group(function () {
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     });
     Route::get('/pesanan', [ProfileController::class, 'pesanan'])->name('pesanan')->middleware('role.peserta');
     Route::post('/lomba/{id}/bookmark', [ProfileController::class, 'toggleBookmark'])->name('bookmark.toggle')->middleware('role.peserta');

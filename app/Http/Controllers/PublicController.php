@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Carbon\Carbon;
 use App\Models\Competition;
+use Illuminate\Http\Request;
 
 class PublicController extends Controller
 {
@@ -13,11 +14,10 @@ class PublicController extends Controller
             $hariIni = \Carbon\Carbon::now()->startOfDay();
             $batasH7 = $hariIni->copy()->addDays(7)->endOfDay();
 
-            // 1. Saring dari Database
+            // 1. Saring dari Database (hanya lomba dengan penyelenggara aktif)
             $queryLombaBuka = \App\Models\Competition::with('fields')
                 ->withCount('registrations')
-                ->where('status', 'aktif')
-                ->where('is_pendaftaran_tutup', false)
+                ->visibleToParticipants()
                 ->where(function($query) use ($hariIni) {
                     $query->whereNull('tgl_tutup_pendaftaran')
                           ->orWhere('tgl_tutup_pendaftaran', '>=', $hariIni);
@@ -54,16 +54,15 @@ class PublicController extends Controller
         }
     }
 
-    public function competitions()
+    public function competitions(Request $request)
     {
         try {
             $hariIni = Carbon::now()->startOfDay();
             $batasH7 = $hariIni->copy()->addDays(7)->endOfDay();
 
-            // Reminder H-7 di halaman competitions
+            // Reminder H-7 di halaman competitions (hanya lomba dengan penyelenggara aktif)
             $upcomingDeadlines = Competition::withCount('registrations')
-                ->where('status', 'aktif')
-                ->where('is_pendaftaran_tutup', false)
+                ->visibleToParticipants()
                 ->whereNotNull('tgl_tutup_pendaftaran')
                 ->whereBetween('tgl_tutup_pendaftaran', [$hariIni, $batasH7])
                 ->orderBy('tgl_tutup_pendaftaran', 'asc')
@@ -73,10 +72,39 @@ class PublicController extends Controller
                     return $lomba->registrations_count < $kuota;
                 });
 
-            // Semua daftar kompetisi (Kode aslimu)
-            $competitions = Competition::with('fields')
+            // Daftar katalog kompetisi peserta + dukungan search & filter server-side
+            $competitionsQuery = Competition::with('fields')
                 ->withCount('registrations')
-                ->where('status', 'aktif')
+                ->visibleToParticipants();
+
+            $search = trim((string) ($request->query('search') ?? $request->query('q', '')));
+            if ($search !== '') {
+                $escaped = addcslashes(mb_strtolower($search), '%_\\');
+                $competitionsQuery->whereRaw('LOWER(judul_lomba) LIKE ?', ['%' . $escaped . '%']);
+            }
+
+            $kategori = strtolower(trim((string) $request->query('kategori', '')));
+            if ($kategori !== '' && $kategori !== 'semua') {
+                $competitionsQuery->whereRaw('LOWER(kategori) = ?', [$kategori]);
+            }
+
+            $tingkat = strtolower(trim((string) ($request->query('tingkat') ?? $request->query('tingkat_sekolah', ''))));
+            if ($tingkat !== '' && $tingkat !== 'semua') {
+                $competitionsQuery->whereRaw('LOWER(tingkat_sekolah) = ?', [$tingkat]);
+            }
+
+            $biaya = strtolower(trim((string) $request->query('biaya', '')));
+            if ($biaya === 'gratis') {
+                $competitionsQuery->whereHas('fields', function ($query): void {
+                    $query->whereIn('tipe_pendaftaran', ['gratis', 'pilihan']);
+                });
+            } elseif (in_array($biaya, ['premium', 'berbayar'], true)) {
+                $competitionsQuery->whereHas('fields', function ($query): void {
+                    $query->whereIn('tipe_pendaftaran', ['berbayar', 'pilihan']);
+                });
+            }
+
+            $competitions = $competitionsQuery
                 ->latest()
                 ->get();
 

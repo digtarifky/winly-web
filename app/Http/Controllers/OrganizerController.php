@@ -434,10 +434,15 @@ class OrganizerController extends Controller
     {
         $lomba = Competition::where('user_id', Auth::id())->findOrFail($id);
 
-        $mediaService->delete($lomba->poster_media_id);
-        
-        $lomba->fields()->delete();
-        $lomba->delete();
+        if ($lomba->hasParticipantsOrPayments()) {
+            $lomba->archiveForDeletedOrganizer();
+
+            return redirect()->route('penyelenggara.dashboard')
+                ->with('success', 'Lomba sudah memiliki peserta atau transaksi sehingga ditutup/diarsipkan agar riwayat Pesanan & pembayaran tetap aman.');
+        }
+
+        $lomba->deleteWithPoster($mediaService);
+
         return redirect()->route('penyelenggara.dashboard')->with('success', 'Lomba dan semua bidangnya berhasil dihapus bersih!');
     }
 

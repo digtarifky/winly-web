@@ -10,7 +10,7 @@ class CompetitionController extends Controller
     {
 
         $competitions = Competition::with('fields')
-            ->where('status', 'aktif')
+            ->visibleToParticipants()
             ->orderBy('tanggal_pelaksanaan', 'asc')
             ->get();
 
