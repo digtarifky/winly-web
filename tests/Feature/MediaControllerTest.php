@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\MediaFile;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -12,6 +13,14 @@ class MediaControllerTest extends TestCase
 {
     public function test_private_media_is_not_accessible_to_another_user(): void
     {
+        $logger = \Mockery::mock();
+        $logger->shouldReceive('warning')
+            ->once()
+            ->with('Akses terlarang (RBAC)', \Mockery::on(
+                fn (array $context): bool => $context['role_dibutuhkan'] === 'private_media'
+            ));
+        Log::shouldReceive('channel')->once()->with('security')->andReturn($logger);
+
         $otherUser = new User;
         $otherUser->id = 2;
         $otherUser->role = 'peserta';

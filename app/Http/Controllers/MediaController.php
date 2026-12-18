@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\MediaFile;
 use App\Models\Registration;
 use App\Models\Transaction;
+use App\Support\SecurityLog;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
@@ -14,10 +15,12 @@ class MediaController extends Controller
     {
         if ($mediaFile->is_private) {
             if (! Auth::check()) {
+                SecurityLog::forbidden(request(), 'private_media');
                 abort(403, 'Akses ditolak.');
             }
 
             if (! $this->canAccessPrivateMedia($mediaFile)) {
+                SecurityLog::forbidden(request(), 'private_media');
                 abort(403, 'Anda tidak memiliki izin untuk mengakses berkas ini.');
             }
         }

@@ -89,6 +89,17 @@ class MediaUploadSecurityTest extends TestCase
         }
     }
 
+    #[DataProvider('activePdfTokens')]
+    public function test_rejects_pdf_with_active_content_tokens(string $token): void
+    {
+        $file = UploadedFile::fake()->createWithContent(
+            'active.pdf',
+            "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /{$token} true >>\nendobj\n%%EOF\n"
+        );
+
+        $this->assertRejected(fn () => (new MediaService)->validateUpload($file, MediaService::DOCUMENT_MIMES));
+    }
+
     public function test_rejects_files_larger_than_two_megabytes(): void
     {
         $png = UploadedFile::fake()->image('valid.png', 2, 2);
@@ -137,6 +148,19 @@ class MediaUploadSecurityTest extends TestCase
             'poster' => [MediaService::IMAGE_MIMES],
             'registration proof' => [MediaService::IMAGE_MIMES],
             'payment proof' => [MediaService::IMAGE_MIMES],
+        ];
+    }
+
+    public static function activePdfTokens(): array
+    {
+        return [
+            'JavaScript' => ['JavaScript'],
+            'JS' => ['JS'],
+            'OpenAction' => ['OpenAction'],
+            'AA' => ['AA'],
+            'Launch' => ['Launch'],
+            'SubmitForm' => ['SubmitForm'],
+            'ImportData' => ['ImportData'],
         ];
     }
 

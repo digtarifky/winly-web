@@ -24,4 +24,21 @@ class DataMaskerTest extends TestCase
         $this->assertSame('-', DataMasker::mask(null));
         $this->assertSame('-', DataMasker::mask('  -  '));
     }
+
+    public function test_masks_email_local_part_and_handles_missing_addresses(): void
+    {
+        $this->assertSame('f*****@example.com', DataMasker::maskEmail('fauzan@example.com'));
+        $this->assertSame('***', DataMasker::maskEmail('not-an-email'));
+        $this->assertSame('-', DataMasker::maskEmail(null));
+    }
+
+    public function test_sanitizes_spreadsheet_formula_prefixes(): void
+    {
+        foreach (['=1+1', '+SUM(A1:A2)', '-1+2', '@SUM(A1)', "\t=1+1", "\r=1+1", "\n=1+1"] as $value) {
+            $this->assertSame("'".$value, DataMasker::sanitizeSpreadsheetCell($value));
+        }
+
+        $this->assertSame('safe@example.com', DataMasker::sanitizeSpreadsheetCell('safe@example.com'));
+        $this->assertSame('', DataMasker::sanitizeSpreadsheetCell(null));
+    }
 }
