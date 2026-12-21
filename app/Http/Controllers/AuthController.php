@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\PesertaProfile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 use App\Support\SecurityLog;
@@ -63,8 +64,14 @@ class AuthController extends Controller
         $request->validate([
             'username' => 'required|string|max:255|unique:users',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => ['required', 'confirmed', Password::defaults()],
             'role' => 'required|in:penyelenggara,peserta',
+        ], [
+            'password.min' => 'Kata sandi minimal harus 8 karakter.',
+            'password.mixed' => 'Kata sandi harus mengandung huruf besar dan huruf kecil.',
+            'password.numbers' => 'Kata sandi harus mengandung minimal satu angka.',
+            'password.symbols' => 'Kata sandi harus mengandung minimal satu simbol.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
         $user = User::create([

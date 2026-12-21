@@ -37,7 +37,7 @@ Route::post('/webhooks/xendit', [XenditWebhookController::class, 'handle'])->nam
 Route::middleware('guest')->group(function () {
     // Rute Login
     Route::get('/masuk', [AuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/masuk', [AuthController::class, 'login'])->name('login.submit');
+    Route::post('/masuk', [AuthController::class, 'login'])->name('login.submit')->middleware('throttle:login');
 
     // Rute Daftar
     Route::get('/daftar', [AuthController::class, 'showRegisterForm'])->name('register');
