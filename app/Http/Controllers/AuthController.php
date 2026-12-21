@@ -6,16 +6,89 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\PesertaProfile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 use App\Support\SecurityLog;
 
 class AuthController extends Controller
 {
-    // 1. Halaman utama: hanya tombol Sign in / Sign up with Google
-    public function showAuthForm()
+    // 1. Halaman Login
+    public function showLoginForm()
     {
-        return view('auth.auth');
+        return view('auth.login');
+    }
+
+    // 2. Proses Login
+    public function login(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
+        ]);
+
+        $credentials = $request->only('email', 'password');
+
+        if (Auth::attempt($credentials)) {
+            $request->session()->regenerate();
+
+            $user = Auth::user();
+
+            if ($user->role === 'admin') {
+                return redirect()->route('admin.dashboard');
+            } elseif ($user->role === 'penyelenggara') {
+                if (!$user->isVerified()) {
+                    return redirect()->route('profile.index')->with('warning', 'Lengkapi profil dan unggah dokumen verifikasi sebelum mengelola lomba.');
+                }
+                return redirect()->route('penyelenggara.dashboard');
+            }
+
+            return redirect()->route('dashboard');
+        }
+
+        return back()->withErrors([
+            'email' => 'Email atau password salah.',
+        ])->onlyInput('email');
+    }
+
+    // 3. Halaman Register
+    public function showRegisterForm()
+    {
+        return view('auth.register');
+    }
+
+    // 4. Proses Register
+    public function register(Request $request)
+    {
+        $request->validate([
+            'username' => 'required|string|max:255|unique:users',
+            'email' => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:8|confirmed',
+            'role' => 'required|in:penyelenggara,peserta',
+        ]);
+
+        $user = User::create([
+            'name' => $request->name,
+            'username' => $request->username,
+            'email' => $request->email,
+            'password' => Hash::make($request->password),
+            'role' => $request->role,
+        ]);
+
+        if ($request->role === 'peserta') {
+            PesertaProfile::create([
+                'user_id' => $user->id,
+                'nama_lengkap' => $request->name,
+            ]);
+        }
+
+        Auth::login($user);
+
+        if ($user->role === 'penyelenggara') {
+            return redirect()->route('profile.index')->with('success', 'Lengkapi profil dan unggah dokumen verifikasi untuk diaktifkan.');
+        }
+
+        return redirect()->route('dashboard')->with('success', 'Pendaftaran berhasil!');
     }
 
     // 2. Redirect ke Google OAuth

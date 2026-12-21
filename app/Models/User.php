@@ -12,7 +12,7 @@ use App\Models\PesertaProfile;
 use App\Models\Competition;
 use App\Models\PaymentTransaction;
 
-#[Fillable(['name', 'email', 'password', 'google_id', 'dokumen_ktp', 'dokumen_legalitas', 'dokumen_ktp_media_id', 'dokumen_legalitas_media_id'])]
+#[Fillable(['name', 'username', 'email', 'password', 'google_id', 'role', 'status_verifikasi', 'dokumen_ktp', 'dokumen_legalitas', 'dokumen_ktp_media_id', 'dokumen_legalitas_media_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

@@ -35,8 +35,13 @@ Route::post('/webhooks/xendit', [XenditWebhookController::class, 'handle'])->nam
 // AREA GUEST (Hanya untuk yang BELUM login)
 // ==========================================
 Route::middleware('guest')->group(function () {
-    // Rute Masuk / Daftar (satu halaman gabungan - hanya Google)
-    Route::get('/masuk', [AuthController::class, 'showAuthForm'])->name('auth');
+    // Rute Login
+    Route::get('/masuk', [AuthController::class, 'showLoginForm'])->name('login');
+    Route::post('/masuk', [AuthController::class, 'login'])->name('login.submit');
+
+    // Rute Daftar
+    Route::get('/daftar', [AuthController::class, 'showRegisterForm'])->name('register');
+    Route::post('/daftar', [AuthController::class, 'register'])->name('register.submit');
 
     // Rute Login dengan Google (dibatasi 5x per menit)
     Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('google.login')->middleware('throttle:login');
@@ -46,7 +51,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/auth/google/role', function () {
         $googleData = session('google_user_data');
         if (!$googleData) {
-            return redirect()->route('auth');
+            return redirect()->route('login');
         }
         return view('auth.google-role', compact('googleData'));
     })->name('google.role.select');
@@ -54,8 +59,9 @@ Route::middleware('guest')->group(function () {
     Route::post('/auth/google/role', [AuthController::class, 'googleSelectRole'])->name('google.role.submit')->middleware('throttle:login');
 
     // Alias route lama agar tetap kompatibel
+    Route::redirect('/auth', '/masuk')->name('auth');
     Route::redirect('/login', '/masuk')->name('login');
-    Route::redirect('/register', '/masuk')->name('register');
+    Route::redirect('/register', '/daftar')->name('register');
 });
 
 

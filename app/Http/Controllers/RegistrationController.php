@@ -37,10 +37,18 @@ class RegistrationController extends Controller
             || ! Competition::visibleToParticipants()->whereKey($competition->id)->exists()
             || ! $competition->tgl_buka_pendaftaran
             || ! $competition->tgl_tutup_pendaftaran
-            || $today < $competition->tgl_buka_pendaftaran
-            || $today > $competition->tgl_tutup_pendaftaran
         ) {
-            return back()->withErrors('Pendaftaran lomba sedang tidak tersedia.');
+            return back()->withErrors('Pendaftaran lomba sedang ditutup.');
+        }
+
+        if ($today < $competition->tgl_buka_pendaftaran) {
+            $tglBuka = \Carbon\Carbon::parse($competition->tgl_buka_pendaftaran)->translatedFormat('d M Y');
+            return back()->withErrors("Pendaftaran lomba belum dibuka. Pendaftaran dibuka pada {$tglBuka}.");
+        }
+
+        if ($today > $competition->tgl_tutup_pendaftaran) {
+            $tglTutup = \Carbon\Carbon::parse($competition->tgl_tutup_pendaftaran)->translatedFormat('d M Y');
+            return back()->withErrors("Pendaftaran lomba sudah ditutup pada {$tglTutup}.");
         }
 
         $kuota = (int) ($competition->kuota_peserta ?? 100);

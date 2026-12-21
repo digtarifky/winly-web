@@ -22,8 +22,9 @@
                 <div class="flex items-center justify-center gap-3 mb-4">
                     <img src="{{ $googleData['avatar'] ?? '' }}" 
                          alt="Google Profile" 
-                         class="w-12 h-12 rounded-full border border-slate-200"
-                         onerror="this.src='https://ui-avatars.com/api/?name={{ urlencode($googleData['name']) }}&background=blue&color=white'">
+                         referrerpolicy="no-referrer"
+                         class="w-12 h-12 rounded-full border border-slate-200 object-cover"
+                         onerror="this.src='https://ui-avatars.com/api/?name={{ urlencode($googleData['name']) }}&background=2563EB&color=ffffff'">
                     <span class="text-sm text-slate-600 font-medium">Sign up with Google</span>
                 </div>
                 <h2 class="text-2xl font-bold text-slate-900 mb-2">Pilih Peran Anda</h2>
